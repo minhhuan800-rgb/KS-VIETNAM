@@ -1809,16 +1809,59 @@
                 }
             }
 
-            redrawMapEverything() {
+                        redrawMapEverything() {
                 if (this.mapMarkers) {
                     this.mapMarkers.forEach(m => this.map.removeLayer(m));
                 }
                 this.mapMarkers = [];
 
+                if (this.importedLayersGroup) {
+                    this.map.removeLayer(this.importedLayersGroup);
+                }
+                this.importedLayersGroup = L.layerGroup().addTo(this.map);
+
                 if (this.currentProject && this.currentProject.points) {
                     this.currentProject.points.forEach(pt => {
                         this.addMarkerToMap(pt);
                     });
+                }
+
+                if (this.currentProject && this.currentProject.layers) {
+                    const bounds = L.latLngBounds([]);
+                    this.currentProject.layers.forEach(layer => {
+                        if (layer.visible === false) return;
+                        if (layer.elements) {
+                            layer.elements.forEach(el => {
+                                if (el.type === 'polyline' && el.coords && el.coords.length >= 2) {
+                                    L.polyline(el.coords, { color: el.color || '#38bdf8', weight: 2 }).addTo(this.importedLayersGroup);
+                                    el.coords.forEach(c => bounds.extend(c));
+                                } else if (el.type === 'polygon' && el.coords && el.coords.length >= 3) {
+                                    L.polygon(el.coords, { color: el.color || '#a855f7', weight: 2, fillOpacity: 0.15 }).addTo(this.importedLayersGroup);
+                                    el.coords.forEach(c => bounds.extend(c));
+                                } else if (el.lat && el.lon) {
+                                    L.circleMarker([el.lat, el.lon], {
+                                        radius: 4,
+                                        color: '#f59e0b',
+                                        fill: true,
+                                        fillColor: '#fbbf24',
+                                        fillOpacity: 0.9,
+                                        weight: 1.5
+                                    }).addTo(this.importedLayersGroup).bindPopup(`
+                                        <div class="text-xs font-mono p-1">
+                                            <b>${el.name || 'FILE_PT'}</b> (${layer.name})<br>
+                                            X: ${el.x ? el.x.toFixed(3) : '--'} m<br>
+                                            Y: ${el.y ? el.y.toFixed(3) : '--'} m<br>
+                                            Z: <span class="text-amber-400 font-bold">${el.elevation !== undefined ? el.elevation.toFixed(3) : 0} m</span>
+                                        </div>
+                                    `);
+                                    bounds.extend([el.lat, el.lon]);
+                                }
+                            });
+                        }
+                    });
+                    if (bounds.isValid()) {
+                        this.map.fitBounds(bounds, { padding: [30, 30] });
+                    }
                 }
             }
 
@@ -1844,348 +1887,111 @@
                 }
             }
 
-            renderLayersList() {
-                const con = this.$id('layersListContainer');
-                if (!con) return;
-                const layers = this.currentProject.layers || [];
-                if (layers.length === 0) {
-                    con.innerHTML = '<p class="text-xs text-slate-500">Chưa có layer nào được nạp.</p>';
-                    return;
+            zoomToPoint(lat, lon) {
+                if (lat && lon) {
+                    this.map.setView([lat, lon], 19);
                 }
-                con.innerHTML = '';
-                layers.forEach((l, idx) => {
-                    const div = document.createElement('div');
-                    div.className = 'bg-slate-800 p-3 rounded-xl border border-slate-700 flex items-center justify-between text-xs';
-                    div.innerHTML = `
-                        <div>
-                            <p class="font-bold text-white">${l.name}</p>
-                            <p class="text-[10px] text-slate-400">Số lượng phần tử: ${l.elements ? l.elements.length : 0}</p>
-                        </div>
-                        <button onclick="app.removeLayer(${idx})" class="text-rose-400 hover:text-rose-300 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    `;
-                    con.appendChild(div);
-                });
-                if (window.lucide) lucide.createIcons();
             }
 
-            async removeLayer(idx) {
-                if (confirm('Bạn có muốn xóa layer này?')) {
-                    this.currentProject.layers.splice(idx, 1);
+            async deletePoint(id) {
+                if (confirm('Bạn có chắc chắn muốn xóa điểm đo này?')) {
+                    this.currentProject.points = this.currentProject.points.filter(p => p.id !== id);
                     await this.saveProjects();
-                    this.renderLayersList();
+                    this.renderPointsTable();
                     this.redrawMapEverything();
                 }
             }
 
-            handleFileSelected(e) {
-                const file = e.target.files[0];
-                if (!file) return;
-                this.pendingImportFile = file;
-                this.pendingImportName = file.name;
-                const m = this.$id('importCoordModal');
-                if (m) m.classList.remove('hidden');
-                e.target.value = '';
-            }
-
-            async confirmFileImport() {
-                const m = this.$id('importCoordModal');
-                if (m) m.classList.add('hidden');
-                const checkedRadio = document.querySelector('input[name="importCoordSys"]:checked');
-                const coordSys = checkedRadio ? checkedRadio.value : 'vn2000';
-                const file = this.pendingImportFile;
-                if (!file) return;
-
-                const text = await file.text();
-                const ext = file.name.split('.').pop().toLowerCase();
-                const newLayer = { id: `layer_${Date.now()}`, name: this.pendingImportName, elements: [] };
-
-                if (ext === 'csv' || ext === 'txt') {
-                    const lines = text.split('\n');
-                    lines.forEach(line => {
-                        const parts = line.split(/[,\t;]+/);
-                        if (parts.length >= 3) {
-                            const x = parseFloat(parts[1]) || parseFloat(parts[0]);
-                            const y = parseFloat(parts[2]) || parseFloat(parts[1]);
-                            const z = parseFloat(parts[3]) || 0.0;
-                            if (!isNaN(x) && !isNaN(y)) {
-                                const wgs = this.transformer.vn2000ToWGS84(x, y, z);
-                                newLayer.elements.push({
-                                    x: x, y: y, elevation: z, lat: wgs.latitude, lon: wgs.longitude, name: parts[0] || 'PT'
-                                });
-                            }
-                        }
-                    });
-                } else if (ext === 'kml' || ext === 'kmz') {
-                    const parser = new DOMParser();
-                    const xmlDoc = parser.parseFromString(text, 'text/xml');
-                    const coordsNodes = xmlDoc.getElementsByTagName('coordinates');
-                    for (let i = 0; i < coordsNodes.length; i++) {
-                        const coordStr = coordsNodes[i].textContent.trim();
-                        const tuples = coordStr.split(/\s+/);
-                        tuples.forEach(tuple => {
-                            const p = tuple.split(',');
-                            if (p.length >= 2) {
-                                const lon = parseFloat(p[0]);
-                                const lat = parseFloat(p[1]);
-                                const alt = p.length >= 3 ? parseFloat(p[2]) : 0;
-                                const vn = this.transformer.wgs84ToVN2000(lat, lon, alt);
-                                newLayer.elements.push({
-                                    x: vn.x, y: vn.y, elevation: vn.elevation, lat: lat, lon: lon, name: 'KML_PT'
-                                });
-                            }
-                        });
-                    }
-                }
-
-                if (!this.currentProject.layers) this.currentProject.layers = [];
-                this.currentProject.layers.push(newLayer);
-                await this.saveProjects();
-                this.renderLayersList();
-                this.toggleLayerModal(false);
-                alert(`Đã nạp file thành công với ${newLayer.elements.length} phần tử địa hình!`);
-            }
-
-            exportData(type) {
-                const points = this.currentProject.points || [];
+            filterPoints(keyword) {
+                const kw = (keyword || '').toLowerCase().trim();
+                const container = this.$id('pointsListContainer');
+                if (!container) return;
+                const points = (this.currentProject.points || []).filter(p =>
+                    (p.name && p.name.toLowerCase().includes(kw)) ||
+                    (p.code && p.code.toLowerCase().includes(kw))
+                );
+                container.innerHTML = '';
                 if (points.length === 0) {
-                    alert('Không có dữ liệu điểm đo để xuất!');
+                    container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Không tìm thấy điểm đo phù hợp.</p>';
                     return;
                 }
-
-                if (type === 'csv') {
-                    let csvContent = "data:text/csv;charset=utf-8,STT,Ten_Diem,Code,X_Bac,Y_Dong,Cao_Do_Z,Lat,Lon\n";
-                    points.forEach((p, idx) => {
-                        csvContent += `${idx+1},${p.name},${p.code || 'TOPO'},${p.x},${p.y},${p.elevation},${p.latitude},${p.longitude}\n`;
-                    });
-                    const encodedUri = encodeURI(csvContent);
-                    const link = document.createElement("a");
-                    link.setAttribute("href", encodedUri);
-                    link.setAttribute("download", `${this.currentProject.name}_diemdo.csv`);
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                } else if (type === 'kml') {
-                    let kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${this.currentProject.name}</name>`;
-                    points.forEach(p => {
-                        kml += `<Placemark><name>${p.name} (${p.code})</name><description>X:${p.x}, Y:${p.y}, Z:${p.elevation}</description><Point><coordinates>${p.longitude},${p.latitude},${p.elevation}</coordinates></Point></Placemark>`;
-                    });
-                    kml += `</Document></kml>`;
-                    const blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `${this.currentProject.name}.kml`;
-                    link.click();
-                } else if (type === 'dxf') {
-                    let dxf = `0\nSECTION\n2\nENTITIES\n`;
-                    points.forEach(p => {
-                        dxf += `0\nPOINT\n8\nTOPO_POINTS\n10\n${p.y}\n20\n${p.x}\n30\n${p.elevation}\n`;
-                    });
-                    dxf += `0\nENDSEC\n0\nEOF\n`;
-                    const blob = new Blob([dxf], { type: 'application/dxf' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `${this.currentProject.name}.dxf`;
-                    link.click();
-                }
+                points.forEach((pt, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-slate-800/80 border border-slate-700/80 p-2.5 rounded-xl flex items-center justify-between text-xs font-mono';
+                    div.innerHTML = `
+                        <div class="flex-1 cursor-pointer" onclick="app.zoomToPoint(${pt.latitude}, ${pt.longitude})">
+                            <p class="font-bold text-white flex items-center gap-1.5">
+                                <span class="text-emerald-400">#${index + 1}</span> ${pt.name}
+                                <span class="bg-slate-700 text-slate-300 text-[10px] px-1.5 py-0.2 rounded font-sans">${pt.code || 'TOPO'}</span>
+                            </p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">X: ${pt.x} | Y: ${pt.y} | <span class="text-amber-400 font-bold">Z: ${pt.elevation}m</span></p>
+                        </div>
+                        <button onclick="app.deletePoint('${pt.id}')" class="text-rose-400 hover:text-rose-300 p-1.5 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    `;
+                    container.appendChild(div);
+                });
+                if (window.lucide) lucide.createIcons();
             }
 
             // ==========================================
-            // INTERACTIVE SURVEY TOOLS
+            // EPOCH AVERAGING (ĐO TRUNG BÌNH GPS)
             // ==========================================
-            activateTool(toolName) {
-                const tr = this.$id('trToolbarContent');
-                if (tr) tr.classList.add('hidden');
+            startEpochAveraging() {
+                this.averagingSamples = [];
+                let secondsLeft = 10;
+                const modal = this.$id('averagingModal');
+                const timerEl = this.$id('avgTimerText');
+                const countEl = this.$id('avgSampleCount');
+                const accEl = this.$id('avgAccuracyText');
 
-                this.cancelActiveTool();
-                this.activeTool = toolName;
-                this.toolCoords = [];
-                this.toolLayerGroup = L.layerGroup().addTo(this.map);
+                if (modal) modal.classList.remove('hidden');
+                if (timerEl) timerEl.textContent = secondsLeft + 's';
+                if (countEl) countEl.textContent = '0';
 
-                const hud = this.$id('toolHUD');
-                const title = this.$id('hudTitle');
-                const content = this.$id('hudContent');
-                const actions = this.$id('hudActions');
-
-                if (hud) hud.classList.remove('hidden');
-
-                if (toolName === 'distance') {
-                    if (title) title.textContent = 'Đo Khoảng Cách 2D / 3D';
-                    if (content) content.textContent = 'Đang đo khoảng cách: 0.00 m — Chạm các điểm trên bản đồ.';
-                    if (actions) actions.innerHTML = `
-                        <button onclick="app.finishDistanceTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Hoàn Tất</button>
-                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy / Xóa</button>
-                    `;
-                } else if (toolName === 'area') {
-                    if (title) title.textContent = 'Tính Diện Tích (m² / ha)';
-                    if (content) content.textContent = 'Đang đo diện tích — Chạm ít nhất 3 điểm tạo đa giác.';
-                    if (actions) actions.innerHTML = `
-                        <button onclick="app.finishAreaTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Hoàn Tất</button>
-                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy / Xóa</button>
-                    `;
-                } else if (toolName === 'stakeout') {
-                    if (title) title.textContent = 'Dẫn Đường Stakeout';
-                    if (this.currentProject.points.length === 0) {
-                        if (content) content.textContent = 'Chưa có điểm thiết kế nào trong dự án!';
-                        if (actions) actions.innerHTML = `<button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs flex-1 cursor-pointer">Đóng</button>`;
-                        return;
+                this.averagingInterval = setInterval(() => {
+                    secondsLeft--;
+                    if (this.currentCoords && this.currentCoords.accuracy < 500) {
+                        this.averagingSamples.push({ ...this.currentCoords });
                     }
-                    let opts = '<select id="stakeoutTarget" class="bg-slate-800 text-white p-2 rounded text-xs w-full mb-2 outline-none border border-slate-700">';
-                    this.currentProject.points.forEach(p => {
-                        opts += `<option value="${p.id}">${p.name} (${p.code}) - X:${p.x.toFixed(1)}, Y:${p.y.toFixed(1)}</option>`;
-                    });
-                    opts += '</select>';
-                    if (content) content.innerHTML = opts + '<p class="text-[10px] text-slate-400">Chọn điểm đích từ danh sách điểm đo/file đã nạp.</p>';
-                    if (actions) actions.innerHTML = `
-                        <button onclick="app.startStakeoutNavigation()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Bắt Đầu</button>
-                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Đóng</button>
-                    `;
-                } else if (toolName === 'contour') {
-                    const pointsWithZ = this.getAllElevationPoints();
-                    const cpCount = this.$id('contourPointsCount'); if (cpCount) cpCount.textContent = pointsWithZ.length;
-                    const cModal = this.$id('contourModal'); if (cModal) cModal.classList.remove('hidden');
-                    if (hud) hud.classList.add('hidden');
-                } else if (toolName === 'cutfill') {
-                    if (title) title.textContent = 'Khoanh Vùng San Lấp Mặt Bằng';
-                    if (content) content.textContent = 'Chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn, sau đó bấm Thiết Lập Cao Độ.';
-                    if (actions) actions.innerHTML = `
-                        <button onclick="app.finishCutFillBoundary()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Thiết Lập Cao Độ & Tính</button>
-                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy</button>
-                    `;
-                    this.populateCutFillPolygonSelect();
-                }
-            }
-
-            handleToolMapClick(e) {
-                if (!['distance', 'area', 'cutfill'].includes(this.activeTool)) return;
-                const { lat, lng } = e.latlng;
-                const vn = this.transformer.wgs84ToVN2000(lat, lng, this.currentCoords.alt);
-                this.toolCoords.push({ lat, lon: lng, x: vn.x, y: vn.y, elevation: vn.elevation });
-
-                L.circleMarker([lat, lng], { radius: 5, color: '#f59e0b', fill: true, fillColor: '#d97706', fillOpacity: 1 }).addTo(this.toolLayerGroup);
-
-                const hudC = this.$id('hudContent');
-                if (this.activeTool === 'distance' && this.toolCoords.length >= 2) {
-                    let totalDist = 0;
-                    for (let i = 1; i < this.toolCoords.length; i++) {
-                        const p1 = this.toolCoords[i-1];
-                        const p2 = this.toolCoords[i];
-                        const dx = p2.x - p1.x;
-                        const dy = p2.y - p1.y;
-                        totalDist += Math.sqrt(dx*dx + dy*dy);
+                    if (timerEl) timerEl.textContent = Math.max(0, secondsLeft) + 's';
+                    if (countEl) countEl.textContent = this.averagingSamples.length;
+                    if (accEl && this.averagingSamples.length > 0) {
+                        const avgAcc = this.averagingSamples.reduce((s, a) => s + a.accuracy, 0) / this.averagingSamples.length;
+                        accEl.textContent = `±${avgAcc.toFixed(2)} m`;
                     }
-                    L.polyline(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f59e0b', weight: 3 }).addTo(this.toolLayerGroup);
-                    if (hudC) hudC.textContent = `Tổng khoảng cách: ${totalDist.toFixed(3)} m (${this.toolCoords.length} điểm)`;
-                } else if (this.activeTool === 'area' && this.toolCoords.length >= 3) {
-                    let area = 0;
-                    let perimeter = 0;
-                    const n = this.toolCoords.length;
-                    for (let i = 0; i < n; i++) {
-                        const p1 = this.toolCoords[i];
-                        const p2 = this.toolCoords[(i + 1) % n];
-                        area += (p1.y + p2.y) * (p1.x - p2.x);
-                        const dx = p2.x - p1.x;
-                        const dy = p2.y - p1.y;
-                        perimeter += Math.sqrt(dx*dx + dy*dy);
+                    if (secondsLeft <= 0) {
+                        this.finishEpochAveraging();
                     }
-                    area = Math.abs(area) / 2.0;
-                    const ha = area / 10000.0;
-                    L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#10b981', weight: 2, fillColor: '#10b981', fillOpacity: 0.3 }).addTo(this.toolLayerGroup);
-                    if (hudC) hudC.textContent = `Diện tích: ${area.toFixed(2)} m² (${ha.toFixed(4)} ha)\nChu vi: ${perimeter.toFixed(2)} m`;
-                } else if (this.activeTool === 'cutfill' && this.toolCoords.length >= 3) {
-                    L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.2 }).addTo(this.toolLayerGroup);
-                    if (hudC) hudC.textContent = `Đã chọn ${this.toolCoords.length} điểm ranh giới san lấp. Bấm "Thiết Lập Cao Độ & Tính" để tiếp tục.`;
+                }, 1000);
+            }
+
+            finishEpochAveraging() {
+                if (this.averagingInterval) {
+                    clearInterval(this.averagingInterval);
+                    this.averagingInterval = null;
                 }
+                const modal = this.$id('averagingModal');
+                if (modal) modal.classList.add('hidden');
+
+                const samples = this.averagingSamples.length > 0 ? this.averagingSamples : [this.currentCoords];
+                let sumW = 0, sumLat = 0, sumLon = 0, sumAlt = 0;
+                samples.forEach(s => {
+                    const w = 1 / Math.max(0.01, s.accuracy * s.accuracy);
+                    sumW += w;
+                    sumLat += s.lat * w;
+                    sumLon += s.lon * w;
+                    sumAlt += (s.alt || 0) * w;
+                });
+
+                const avgLat = sumLat / sumW;
+                const avgLon = sumLon / sumW;
+                const avgAlt = sumAlt / sumW;
+                const vn = this.transformer.wgs84ToVN2000(avgLat, avgLon, avgAlt);
+
+                const cpName = this.$id('capturePointName'); if (cpName) cpName.value = `PT_${this.currentProject.points.length + 1}`;
+                const cpX = this.$id('capturePointX'); if (cpX) cpX.value = vn.x.toFixed(3);
+                const cpY = this.$id('capturePointY'); if (cpY) cpY.value = vn.y.toFixed(3);
+                const cpZ = this.$id('capturePointZ'); if (cpZ) cpZ.value = vn.elevation.toFixed(3);
+                const cpModal = this.$id('captureModal'); if (cpModal) cpModal.classList.remove('hidden');
             }
 
-            finishDistanceTool() {
-                const hudC = this.$id('hudContent');
-                alert('Đã hoàn tất đo khoảng cách. Tổng chiều dài: ' + (hudC ? hudC.textContent : ''));
-                this.cancelActiveTool();
-            }
-
-            finishAreaTool() {
-                const hudC = this.$id('hudContent');
-                alert('Đã hoàn tất đo diện tích. ' + (hudC ? hudC.textContent : ''));
-                this.cancelActiveTool();
-            }
-
-            finishCutFillBoundary() {
-                if (!this.cutFillBoundary || this.cutFillBoundary.length < 3) {
-                    if (!this.toolCoords || this.toolCoords.length < 3) {
-                        alert('Vui lòng chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn!');
-                        return;
-                    }
-                    this.cutFillBoundary = [...this.toolCoords];
-                }
-                this.cancelActiveTool();
-                const m = this.$id('cutFillModal');
-                if (m) m.classList.remove('hidden');
-                this.populateCutFillPolygonSelect();
-            }
-
-            startStakeoutNavigation() {
-                const tSelect = this.$id('stakeoutTarget');
-                if (!tSelect) return;
-                const targetId = tSelect.value;
-                const targetPt = this.currentProject.points.find(p => p.id === targetId);
-                if (!targetPt) return;
-
-                this.stakeoutTargetPoint = targetPt;
-                if (this.toolLayerGroup) this.toolLayerGroup.clearLayers();
-                L.circleMarker([targetPt.latitude, targetPt.longitude], { radius: 8, color: '#ef4444', fill: true, fillColor: '#dc2626', fillOpacity: 1 }).addTo(this.toolLayerGroup).bindPopup(`<b>Mục tiêu:</b> ${targetPt.name}`).openPopup();
-
-                const updateStakeoutHUD = () => {
-                    if (this.activeTool !== 'stakeout') return;
-                    const curVn = this.transformer.wgs84ToVN2000(this.currentCoords.lat, this.currentCoords.lon, this.currentCoords.alt);
-                    const dx = targetPt.x - curVn.x;
-                    const dy = targetPt.y - curVn.y;
-                    const dz = targetPt.elevation - curVn.elevation;
-                    const dist = Math.sqrt(dx*dx + dy*dy);
-                    let az = Math.atan2(dy, dx) * (180 / Math.PI);
-                    if (az < 0) az += 360;
-
-                    if (this.stakeoutLine) this.toolLayerGroup.removeLayer(this.stakeoutLine);
-                    this.stakeoutLine = L.polyline([[this.currentCoords.lat, this.currentCoords.lon], [targetPt.latitude, targetPt.longitude]], { color: '#ef4444', weight: 2, dashArray: '5, 5' }).addTo(this.toolLayerGroup);
-
-                    const hudC = this.$id('hudContent');
-                    if (hudC) {
-                        hudC.innerHTML = `
-                            <b>Đích:</b> ${targetPt.name}<br>
-                            <b>Khoảng cách:</b> <span class="text-emerald-400 font-bold">${dist.toFixed(3)} m</span><br>
-                            <b>Góc Azimuth:</b> ${az.toFixed(2)}°<br>
-                            <b>ΔX (Bắc/Nam):</b> ${dx >= 0 ? '+' : ''}${dx.toFixed(3)} m<br>
-                            <b>ΔY (Đông/Tây):</b> ${dy >= 0 ? '+' : ''}${dy.toFixed(3)} m<br>
-                            <b>ΔZ (Cao độ):</b> ${dz >= 0 ? '+' : ''}${dz.toFixed(3)} m
-                        `;
-                    }
-                };
-
-                updateStakeoutHUD();
-                this.stakeoutInterval = setInterval(updateStakeoutHUD, 1000);
-            }
-
-            cancelActiveTool() {
-                this.activeTool = null;
-                if (this.toolLayerGroup) {
-                    this.map.removeLayer(this.toolLayerGroup);
-                    this.toolLayerGroup = null;
-                }
-                if (this.stakeoutInterval) {
-                    clearInterval(this.stakeoutInterval);
-                    this.stakeoutInterval = null;
-                }
-                const tHUD = this.$id('toolHUD'); if (tHUD) tHUD.classList.add('hidden');
-                const cModal = this.$id('contourModal'); if (cModal) cModal.classList.add('hidden');
-                const cfModal = this.$id('cutFillModal'); if (cfModal) cfModal.classList.add('hidden');
-            }
-        }
-
-        const app = new TopoSurveyApp();
-        window.addEventListener('DOMContentLoaded', () => {
-            app.init();
-        });
-    </script>
-</body>
-</html>
