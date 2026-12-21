@@ -55,8 +55,8 @@
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col select-none">
 
-    <!-- TOP HEADER NAVBAR (Thu gọn 1 dòng ngang duy nhất, cao ~45px) -->
-    <header class="bg-slate-900 border-b border-slate-800 px-3 h-[45px] flex items-center justify-between z-30 shrink-0 shadow-lg text-xs">
+    <!-- TOP HEADER NAVBAR (Thu gọn 1 dòng ngang duy nhất, cao ~45px, z-index 40) -->
+    <header class="bg-slate-900 border-b border-slate-800 px-3 h-[45px] flex items-center justify-between z-40 shrink-0 shadow-lg text-xs relative">
         <div class="flex items-center gap-2 overflow-hidden whitespace-nowrap">
             <div class="bg-emerald-500/10 border border-emerald-500/30 p-1 rounded-lg text-emerald-400 shrink-0">
                 <i data-lucide="compass" class="w-4 h-4 animate-pulse"></i>
@@ -65,26 +65,26 @@
                 <span class="tracking-wide">TOPO SURVEY VN-34</span>
                 <span class="bg-emerald-500/20 text-emerald-400 text-[10px] px-1.5 py-0.2 rounded-full border border-emerald-500/30 font-mono">v6.5 Pro</span>
                 <span class="text-slate-600">|</span>
-                <span id="activeProjectNameHeader" class="text-emerald-300 truncate max-w-[120px] sm:max-w-none">Dự án mặc định</span>
+                <span id="activeProjectNameHeader" class="text-emerald-300 truncate max-w-[100px] sm:max-w-none">Dự án mặc định</span>
                 <span class="text-slate-600 hidden sm:inline">|</span>
                 <span id="activeProvinceHeader" class="text-slate-400 font-normal text-[11px] hidden sm:inline">Kon Tum (L0: 107°30')</span>
             </div>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="app.toggleGpsConnectionModal(true)" class="bg-emerald-600/90 hover:bg-emerald-600 border border-emerald-500 text-white px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition shadow">
+            <button onclick="app.toggleGpsConnectionModal(true)" class="bg-emerald-600/90 hover:bg-emerald-600 border border-emerald-500 text-white px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition shadow cursor-pointer">
                 <i data-lucide="radio" class="w-3.5 h-3.5 animate-pulse"></i>
                 <span class="hidden md:inline">Kết Nối GPS / RTK</span>
             </button>
-            <button onclick="app.toggleProjectModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition shadow">
+            <button onclick="app.toggleProjectModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition shadow cursor-pointer">
                 <i data-lucide="folder-kanban" class="w-3.5 h-3.5 text-emerald-400"></i>
                 <span class="hidden md:inline">Dự Án</span>
             </button>
-            <button onclick="app.toggleLayerModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition shadow">
+            <button onclick="app.toggleLayerModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition shadow cursor-pointer">
                 <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-400"></i>
                 <span class="hidden md:inline">Layer / Nạp File</span>
             </button>
-            <button onclick="app.toggleSettingsModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition shadow">
+            <button onclick="app.toggleSettingsModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition shadow cursor-pointer">
                 <i data-lucide="sliders" class="w-3.5 h-3.5 text-purple-400"></i>
                 <span class="hidden md:inline">Cài Đặt</span>
             </button>
@@ -99,16 +99,16 @@
             <div id="map" class="w-full h-full z-10"></div>
 
             <!-- COLLAPSIBLE TOP-LEFT TOOLBAR (GPS Status Badge & Map Layer) -->
-            <div class="absolute top-3 left-3 z-20 flex flex-col gap-2">
+            <div class="absolute top-3 left-3 z-30 flex flex-col gap-2 pointer-events-auto">
                 <div id="gpsStatusBadge" onclick="app.toggleGpsConnectionModal(true)" class="bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer hover:bg-slate-850 transition">
                     <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" id="gpsDot"></span>
                     <span id="gpsStatusText" class="font-mono text-[11px] text-amber-300 font-bold">Chờ tín hiệu GPS / RTK...</span>
                 </div>
-                <button onclick="app.toggleToolbar('tl')" class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 text-white p-2 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-2 text-xs font-medium w-fit">
+                <button onclick="app.toggleToolbar('tl')" class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 text-white p-2 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-2 text-xs font-medium w-fit cursor-pointer">
                     <i data-lucide="map" class="w-4 h-4 text-cyan-400"></i>
                     <span>Đổi Bản Đồ Nền</span>
                 </button>
-                <div id="tlToolbarContent" class="bg-slate-900/90 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl shadow-2xl flex flex-col gap-2 w-52 hidden">
+                <div id="tlToolbarContent" class="bg-slate-900/95 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl shadow-2xl flex flex-col gap-2 w-52 hidden pointer-events-auto">
                     <select id="basemapSelect" onchange="app.changeBasemap(this.value)" class="bg-slate-800 text-slate-200 text-xs p-2 rounded-xl border border-slate-700 outline-none">
                         <option value="googleSat">Google Satellite (Vệ Tinh Nét Cao)</option>
                         <option value="googleHybrid">Google Hybrid (Vệ Tinh + Giao Thông)</option>
@@ -119,34 +119,34 @@
                         <option value="osm">OpenStreetMap</option>
                         <option value="offlineGrid">VN-2000 Offline Grid (Lưới Động)</option>
                     </select>
-                    <button onclick="app.centerToGPS()" class="bg-emerald-600/80 hover:bg-emerald-600 text-white py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow">
+                    <button onclick="app.centerToGPS()" class="bg-emerald-600/80 hover:bg-emerald-600 text-white py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow cursor-pointer">
                         <i data-lucide="crosshair" class="w-4 h-4"></i> Về Vị Trí GPS
                     </button>
                 </div>
             </div>
 
-            <!-- COLLAPSIBLE TOP-RIGHT TOOLBAR (Nút 📍 Tọa độ & Công Cụ Nhanh) -->
-            <div class="absolute top-3 right-3 z-20 flex flex-col items-end gap-2">
+            <!-- COLLAPSIBLE TOP-RIGHT TOOLBAR (Nút 📍 Tọa độ & Công Cụ Nhanh, z-index 30) -->
+            <div class="absolute top-3 right-3 z-30 flex flex-col items-end gap-2 pointer-events-auto">
                 <div class="flex items-center gap-2">
                     <!-- Nút Nổi Tọa Độ -->
-                    <button onclick="app.toggleCoordPanel()" class="bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-emerald-400 px-3 py-2 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-1.5 text-xs font-bold transition">
+                    <button onclick="app.toggleCoordPanel()" class="bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-emerald-400 px-3 py-2 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-1.5 text-xs font-bold transition cursor-pointer">
                         <span>📍 Tọa độ</span>
                     </button>
 
                     <!-- Nút Công Cụ Nhanh -->
-                    <button onclick="app.toggleToolbar('tr')" class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 text-white p-2.5 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-2 text-xs font-medium">
+                    <button onclick="app.toggleToolbar('tr')" class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 text-white p-2.5 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-2 text-xs font-medium cursor-pointer">
                         <i data-lucide="wrench" class="w-4 h-4 text-amber-400"></i>
                         <span class="hidden sm:inline">Công Cụ Nhanh</span>
                     </button>
                 </div>
 
-                <!-- BẢNG TRA CỨU TỌA ĐỘ & CAO ĐỘ (Mặc định ẩn, cỡ chữ 12px) -->
-                <div id="coordInfoPanel" class="bg-slate-900/95 backdrop-blur-md border border-slate-800 p-3 rounded-2xl shadow-2xl flex flex-col gap-2 w-72 text-[12px] font-mono hidden">
+                <!-- BẢNG TRA CỨU TỌA ĐỘ & CAO ĐỘ (Mặc định ẩn dùng class hidden = display: none) -->
+                <div id="coordInfoPanel" class="bg-slate-900/95 backdrop-blur-md border border-slate-800 p-3 rounded-2xl shadow-2xl flex flex-col gap-2 w-72 text-[12px] font-mono hidden pointer-events-auto">
                     <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
                         <span class="font-bold text-emerald-400 flex items-center gap-1">
                             📍 TỌA ĐỘ & CAO ĐỘ
                         </span>
-                        <button onclick="app.toggleCoordPanel(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        <button onclick="app.toggleCoordPanel(false)" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
                     </div>
 
                     <div class="space-y-1.5 text-[12px]">
@@ -172,7 +172,7 @@
                                 <span class="text-slate-400 text-[11px]">ΔZ (m):</span>
                                 <input type="number" step="0.001" id="panelDeltaZInput" value="0.000" onchange="app.updateDeltaZ(this.value)" class="bg-slate-900 text-amber-300 font-bold px-1.5 py-0.5 rounded text-[11px] w-20 border border-slate-700 outline-none text-center">
                             </div>
-                            <button onclick="app.openBenchmarkModal()" class="bg-purple-600/80 hover:bg-purple-600 text-white px-2 py-1 rounded text-[11px] font-bold shadow transition">
+                            <button onclick="app.openBenchmarkModal()" class="bg-purple-600/80 hover:bg-purple-600 text-white px-2 py-1 rounded text-[11px] font-bold shadow transition cursor-pointer">
                                 Mốc
                             </button>
                         </div>
@@ -193,37 +193,37 @@
                     </div>
                 </div>
 
-                <!-- Menu Công Cụ Nhanh -->
-                <div id="trToolbarContent" class="bg-slate-900/90 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl shadow-2xl flex flex-col gap-2 w-52 hidden">
-                    <button onclick="app.openCaptureModeModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow">
+                <!-- Menu Công Cụ Nhanh (Mặc định ẩn, dùng class hidden = display: none) -->
+                <div id="trToolbarContent" class="bg-slate-900/95 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl shadow-2xl flex flex-col gap-2 w-52 hidden pointer-events-auto">
+                    <button onclick="app.openCaptureModeModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow cursor-pointer">
                         <i data-lucide="map-pin-plus" class="w-4 h-4"></i> Bắt Điểm Đo
                     </button>
-                    <button onclick="app.triggerTimemarkCamera()" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow">
+                    <button onclick="app.triggerTimemarkCamera()" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow cursor-pointer">
                         <i data-lucide="camera" class="w-4 h-4"></i> Chụp Ảnh Timemark
                     </button>
-                    <button onclick="app.activateTool('distance')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                    <button onclick="app.activateTool('distance')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer">
                         <i data-lucide="ruler" class="w-4 h-4 text-blue-400"></i> Đo Khoảng Cách
                     </button>
-                    <button onclick="app.activateTool('area')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                    <button onclick="app.activateTool('area')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer">
                         <i data-lucide="pentagon" class="w-4 h-4 text-emerald-400"></i> Tính Diện Tích
                     </button>
-                    <button onclick="app.activateTool('stakeout')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                    <button onclick="app.activateTool('stakeout')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer">
                         <i data-lucide="locate-fixed" class="w-4 h-4 text-amber-400"></i> Dẫn Đường Stakeout
                     </button>
-                    <button onclick="app.activateTool('contour')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                    <button onclick="app.activateTool('contour')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition cursor-pointer">
                         <i data-lucide="mountain" class="w-4 h-4 text-purple-400"></i> Đồng Mức Marching Squares
                     </button>
-                    <button onclick="app.activateTool('cutfill')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition border border-rose-500/30">
+                    <button onclick="app.activateTool('cutfill')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition border border-rose-500/30 cursor-pointer">
                         <i data-lucide="grid" class="w-4 h-4 text-rose-400"></i> Tính Khối Lượng Đào Đắp
                     </button>
                 </div>
             </div>
 
             <!-- FLOATING HUD FOR ACTIVE TOOL -->
-            <div id="toolHUD" class="absolute bottom-16 left-3 right-3 md:left-auto md:right-3 md:w-80 z-20 bg-slate-900/95 backdrop-blur-md border border-slate-800 p-3.5 rounded-2xl shadow-2xl hidden flex flex-col gap-2">
+            <div id="toolHUD" class="absolute bottom-16 left-3 right-3 md:left-auto md:right-3 md:w-80 z-30 bg-slate-900/95 backdrop-blur-md border border-slate-800 p-3.5 rounded-2xl shadow-2xl hidden flex flex-col gap-2 pointer-events-auto">
                 <div class="flex items-center justify-between">
                     <span id="hudTitle" class="text-xs font-bold text-emerald-400 uppercase">Đang chạy công cụ</span>
-                    <button onclick="app.cancelActiveTool()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    <button onclick="app.cancelActiveTool()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
                 </div>
                 <div id="hudContent" class="text-xs text-slate-300 font-mono"></div>
                 <div class="flex gap-2 mt-1" id="hudActions"></div>
@@ -234,10 +234,10 @@
         <div class="w-full md:w-96 bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col h-72 md:h-full z-20 shrink-0">
             <!-- TAB HEADERS -->
             <div class="grid grid-cols-2 border-b border-slate-800 bg-slate-950/50">
-                <button onclick="app.switchTab('points')" id="tabBtnPoints" class="py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition">
+                <button onclick="app.switchTab('points')" id="tabBtnPoints" class="py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition cursor-pointer">
                     <i data-lucide="list-ordered" class="w-4 h-4"></i> Danh Sách Điểm Đo (<span id="pointCountBadge">0</span>)
                 </button>
-                <button onclick="app.switchTab('tools')" id="tabBtnTools" class="py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white">
+                <button onclick="app.switchTab('tools')" id="tabBtnTools" class="py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white cursor-pointer">
                     <i data-lucide="calculator" class="w-4 h-4"></i> Công Cụ & Xuất File
                 </button>
             </div>
@@ -246,7 +246,7 @@
             <div id="tabContentPoints" class="flex-1 flex flex-col p-3 overflow-hidden">
                 <div class="flex items-center justify-between mb-2 gap-2">
                     <input type="text" id="searchPointInput" oninput="app.filterPoints(this.value)" placeholder="Tìm kiếm điểm đo..." class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs border border-slate-700 flex-1 outline-none">
-                    <button onclick="app.openCaptureModeModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 shadow">
+                    <button onclick="app.openCaptureModeModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 shadow cursor-pointer">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm
                     </button>
                 </div>
@@ -264,13 +264,13 @@
                     </h3>
                     <p class="text-[11px] text-slate-400">Xuất toàn bộ điểm đo, ảnh Timemark, đường đồng mức và bảng khối lượng đào đắp tương thích AutoCAD, Google Earth và Excel.</p>
                     <div class="grid grid-cols-3 gap-2 mt-1">
-                        <button onclick="app.exportData('csv')" class="bg-blue-600/80 hover:bg-blue-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition">
+                        <button onclick="app.exportData('csv')" class="bg-blue-600/80 hover:bg-blue-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition cursor-pointer">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất CSV
                         </button>
-                        <button onclick="app.exportData('dxf')" class="bg-purple-600/80 hover:bg-purple-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition">
+                        <button onclick="app.exportData('dxf')" class="bg-purple-600/80 hover:bg-purple-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition cursor-pointer">
                             <i data-lucide="file-code" class="w-4 h-4"></i> Xuất DXF
                         </button>
-                        <button onclick="app.exportData('kml')" class="bg-amber-600/80 hover:bg-amber-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition">
+                        <button onclick="app.exportData('kml')" class="bg-amber-600/80 hover:bg-amber-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition cursor-pointer">
                             <i data-lucide="globe" class="w-4 h-4"></i> Xuất KML
                         </button>
                     </div>
@@ -303,24 +303,24 @@
                 <h3 class="font-bold text-white text-sm flex items-center gap-2">
                     <i data-lucide="radio" class="w-5 h-5 text-emerald-400"></i> Cổng Kết Nối Thiết Bị Định Vị (GPS / GNSS RTK)
                 </h3>
-                <button onclick="app.toggleGpsConnectionModal(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="app.toggleGpsConnectionModal(false)" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="flex flex-col gap-3 text-xs">
-                <button onclick="app.connectGpsMode('internal')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group">
+                <button onclick="app.connectGpsMode('internal')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group cursor-pointer">
                     <div class="bg-emerald-500/20 text-emerald-400 p-2.5 rounded-xl group-hover:bg-emerald-500/30"><i data-lucide="smartphone" class="w-5 h-5"></i></div>
                     <div class="flex-1">
                         <p class="font-bold text-white">Chế độ 1: GPS Nội Bộ / Mock Location</p>
                         <p class="text-[10px] text-slate-400 mt-0.5">Sử dụng định vị thiết bị Android (Kết nối app RTK qua Mock Location)</p>
                     </div>
                 </button>
-                <button onclick="app.connectGpsMode('serial')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group">
+                <button onclick="app.connectGpsMode('serial')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group cursor-pointer">
                     <div class="bg-cyan-500/20 text-cyan-400 p-2.5 rounded-xl group-hover:bg-cyan-500/30"><i data-lucide="bluetooth" class="w-5 h-5"></i></div>
                     <div class="flex-1">
                         <p class="font-bold text-white">Chế độ 2: Máy Thu GNSS RTK Trực Tiếp (NMEA 0183)</p>
                         <p class="text-[10px] text-slate-400 mt-0.5">Kết nối Bluetooth / USB Serial đọc chuỗi $GPGGA/$GNGGA</p>
                     </div>
                 </button>
-                <button onclick="app.connectGpsMode('sim')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group">
+                <button onclick="app.connectGpsMode('sim')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group cursor-pointer">
                     <div class="bg-amber-500/20 text-amber-400 p-2.5 rounded-xl group-hover:bg-amber-500/30"><i data-lucide="cpu" class="w-5 h-5"></i></div>
                     <div class="flex-1">
                         <p class="font-bold text-white">Chế độ 3: Ngắt Kết Nối / Mô Phỏng Văn Phòng</p>
@@ -332,7 +332,7 @@
                 <div class="flex justify-between"><span>Trạng thái hiện tại:</span> <span id="modalGpsStatus" class="text-amber-400 font-bold">Chờ tín hiệu GPS / RTK...</span></div>
                 <div class="flex justify-between"><span>Chất lượng Fix:</span> <span id="modalFixQuality" class="text-white">Chưa xác định</span></div>
             </div>
-            <button onclick="app.toggleGpsConnectionModal(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-xl text-xs font-medium">Đóng</button>
+            <button onclick="app.toggleGpsConnectionModal(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-xl text-xs font-medium cursor-pointer">Đóng</button>
         </div>
     </div>
 
@@ -354,8 +354,8 @@
                 </div>
             </div>
             <div class="flex gap-2 mt-2">
-                <button onclick="app.applyBenchmarkCalibration()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-xl text-xs font-bold">Tính & Áp Dụng ΔZ</button>
-                <button onclick="document.getElementById('benchmarkModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+                <button onclick="app.applyBenchmarkCalibration()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer">Tính & Áp Dụng ΔZ</button>
+                <button onclick="document.getElementById('benchmarkModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer">Hủy</button>
             </div>
         </div>
     </div>
@@ -367,17 +367,17 @@
                 <h3 class="font-bold text-white flex items-center gap-2 text-sm">
                     <i data-lucide="folder-kanban" class="w-5 h-5 text-emerald-400"></i> Quản Lý Dự Án Khảo Sát (IndexedDB)
                 </h3>
-                <button onclick="app.toggleProjectModal(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="app.toggleProjectModal(false)" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="p-4 flex flex-col gap-4 overflow-y-auto">
-                <button onclick="app.generateDemoPoints()" class="bg-purple-600 hover:bg-purple-500 text-white py-2.5 px-3 rounded-xl text-xs font-bold w-full flex items-center justify-center gap-2 shadow">
+                <button onclick="app.generateDemoPoints()" class="bg-purple-600 hover:bg-purple-500 text-white py-2.5 px-3 rounded-xl text-xs font-bold w-full flex items-center justify-center gap-2 shadow cursor-pointer">
                     <i data-lucide="sparkles" class="w-4 h-4"></i> Tạo Dữ Liệu Mẫu Test (100 Điểm Địa Hình)
                 </button>
                 <div class="flex flex-col gap-2">
                     <label class="text-xs text-slate-400 font-medium">Tạo Dự Án Mới:</label>
                     <div class="flex gap-2">
                         <input type="text" id="newProjectNameInput" placeholder="Nhập tên công trình / dự án..." class="flex-1 bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 text-xs outline-none">
-                        <button onclick="app.createNewProject()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold">Tạo</button>
+                        <button onclick="app.createNewProject()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Tạo</button>
                     </div>
                 </div>
                 <div class="flex flex-col gap-2">
@@ -403,7 +403,7 @@
                 <h3 class="font-bold text-white flex items-center gap-2 text-sm">
                     <i data-lucide="layers" class="w-5 h-5 text-cyan-400"></i> Quản Lý Layer & Nạp File Bản Vẽ
                 </h3>
-                <button onclick="app.toggleLayerModal(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="app.toggleLayerModal(false)" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="p-4 flex flex-col gap-4 overflow-y-auto">
                 <div class="border-2 border-dashed border-slate-700 hover:border-cyan-500 p-6 rounded-xl flex flex-col items-center justify-center cursor-pointer bg-slate-800/40 transition" onclick="document.getElementById('fileInput').click()">
@@ -422,6 +422,36 @@
         </div>
     </div>
 
+    <!-- MODAL: IMPORT COORDINATE SYSTEM CONFIRMATION -->
+    <div id="importCoordModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[1000] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-4">
+            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="globe" class="w-5 h-5 text-emerald-400"></i> Chọn Hệ Tọa Độ Tệp Nhập
+            </h3>
+            <p class="text-xs text-slate-300">Tệp bạn vừa chọn đang ở hệ tọa độ nào? Hệ thống sẽ tự động quy đổi chuẩn xác.</p>
+            <div class="flex flex-col gap-2">
+                <label class="flex items-center gap-2 bg-slate-800 p-3 rounded-xl cursor-pointer hover:bg-slate-750">
+                    <input type="radio" name="importCoordSys" value="vn2000" checked class="text-emerald-500">
+                    <div class="text-xs">
+                        <p class="font-bold text-white">VN-2000 (Hệ phẳng theo tỉnh đang chọn)</p>
+                        <p class="text-[10px] text-slate-400">Tọa độ X (Bắc), Y (Đông) mét</p>
+                    </div>
+                </label>
+                <label class="flex items-center gap-2 bg-slate-800 p-3 rounded-xl cursor-pointer hover:bg-slate-750">
+                    <input type="radio" name="importCoordSys" value="wgs84" class="text-emerald-500">
+                    <div class="text-xs">
+                        <p class="font-bold text-white">WGS-84 (Kinh độ / Vĩ độ)</p>
+                        <p class="text-[10px] text-slate-400">Độ thập phân (Longitude, Latitude)</p>
+                    </div>
+                </label>
+            </div>
+            <div class="flex gap-2 mt-2">
+                <button onclick="app.confirmFileImport()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer">Xác Nhận Nạp</button>
+                <button onclick="document.getElementById('importCoordModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer">Hủy</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: CAPTURE MODE SELECTION -->
     <div id="captureModeModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-3">
@@ -429,14 +459,14 @@
                 <i data-lucide="map-pin-plus" class="w-5 h-5 text-emerald-400"></i> Chọn Phương Thức Bắt Điểm Đo
             </h3>
             <div class="flex flex-col gap-2">
-                <button onclick="app.startCaptureGPS()" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3 rounded-xl flex items-center gap-3 text-left transition">
+                <button onclick="app.startCaptureGPS()" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3 rounded-xl flex items-center gap-3 text-left transition cursor-pointer">
                     <div class="bg-emerald-500/20 text-emerald-400 p-2 rounded-lg"><i data-lucide="navigation" class="w-5 h-5"></i></div>
                     <div>
                         <p class="font-bold text-xs text-white" id="captureModeTitleBtn">Lấy Vị Trí GPS / RTK Hiện Tại</p>
                         <p class="text-[10px] text-slate-400" id="captureModeDescBtn">Tự động nhận diện RTK (Lưu ngay) hoặc GPS điện thoại (Đo trung bình)</p>
                     </div>
                 </button>
-                <button onclick="app.startCaptureMapClick()" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3 rounded-xl flex items-center gap-3 text-left transition">
+                <button onclick="app.startCaptureMapClick()" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3 rounded-xl flex items-center gap-3 text-left transition cursor-pointer">
                     <div class="bg-cyan-500/20 text-cyan-400 p-2 rounded-lg"><i data-lucide="mouse-pointer-click" class="w-5 h-5"></i></div>
                     <div>
                         <p class="font-bold text-xs text-white">Chấm Trực Tiếp Trên Bản Đồ</p>
@@ -444,7 +474,7 @@
                     </div>
                 </button>
             </div>
-            <button onclick="document.getElementById('captureModeModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-xl text-xs font-medium mt-1">Đóng</button>
+            <button onclick="document.getElementById('captureModeModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-xl text-xs font-medium mt-1 cursor-pointer">Đóng</button>
         </div>
     </div>
 
@@ -461,8 +491,113 @@
                 <div class="flex justify-between"><span>Độ chính xác TB:</span> <span id="avgAccVal" class="text-emerald-400 font-bold">--</span></div>
             </div>
             <div class="flex gap-2 mt-1">
-                <button onclick="app.stopAveragingAndCapture()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold">Chốt Ngay & Lưu</button>
-                <button onclick="app.cancelAveraging()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+                <button onclick="app.stopAveragingAndCapture()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer">Chốt Ngay & Lưu</button>
+                <button onclick="app.cancelAveraging()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CUT & FILL SETTINGS -->
+    <div id="cutFillModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[1000] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col p-5 gap-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                    <i data-lucide="grid" class="w-5 h-5 text-rose-400"></i> Thiết Lập Thông Số San Lấp Mặt Bằng
+                </h3>
+                <button onclick="document.getElementById('cutFillModal').classList.add('hidden')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="flex flex-col gap-3 text-xs">
+                <div>
+                    <label class="text-slate-400 font-medium">Chọn Vùng Polygon Ranh Giới:</label>
+                    <select id="cutFillPolygonSelect" onchange="app.selectPolygonForCutFill(this.value)" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none">
+                        <option value="">-- Tự khoanh vùng trên bản đồ --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Cao Độ Thiết Kế H_tk (m):</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="number" step="0.001" id="cutFillHtkInput" placeholder="Ví dụ: 15.500" class="flex-1 bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 font-mono outline-none">
+                        <button onclick="app.autoFillAverageHtk()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer">Gợi Ý H_tb</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Kích Thước Cạnh Ô Lưới (m):</label>
+                    <select id="cutFillGridSize" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none">
+                        <option value="1.0">1.0 m (Rất chi tiết)</option>
+                        <option value="2.0" selected>2.0 m (Khuyên dùng)</option>
+                        <option value="5.0">5.0 m (Nhanh cho diện tích lớn)</option>
+                        <option value="10.0">10.0 m (Khu vực rộng)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Hệ Số Nở Rời Đất (Swell Factor):</label>
+                    <input type="number" step="0.05" id="cutFillSwell" value="1.00" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 font-mono outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2 mt-2">
+                <button onclick="app.executeCutFillCalculation()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer">Thực Hiện Tính Toán Đào Đắp</button>
+                <button onclick="document.getElementById('cutFillModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SETTINGS & 1-POINT CALIBRATION -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-white flex items-center gap-2 text-sm">
+                    <i data-lucide="sliders" class="w-5 h-5 text-purple-400"></i> Cài Đặt & Hiệu Chuẩn Mốc Gốc (1-Point)
+                </h3>
+                <button onclick="app.toggleSettingsModal(false)" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 flex flex-col gap-4 overflow-y-auto">
+                <div class="bg-slate-800/60 border border-slate-700/80 p-3 rounded-2xl flex flex-col gap-2.5">
+                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="crosshair" class="w-4 h-4"></i> Hiệu Chuẩn Mốc Gốc Ngoài Thực Địa
+                    </h4>
+                    <p class="text-[11px] text-slate-400">Đứng máy tại mốc có tọa độ VN-2000 thiết kế đã biết, nhập tọa độ gốc và bấm để tự động tính ΔX, ΔY, ΔZ cho toàn bộ dự án.</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-400">X Gốc (Bắc)</span>
+                            <input type="number" step="0.001" id="calibKnownX" placeholder="1234567.8" class="w-full bg-slate-900 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400">Y Gốc (Đông)</span>
+                            <input type="number" step="0.001" id="calibKnownY" placeholder="567890.1" class="w-full bg-slate-900 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400">Z Gốc (Cao độ)</span>
+                            <input type="number" step="0.001" id="calibKnownZ" placeholder="15.500" class="w-full bg-slate-900 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-1">
+                        <button onclick="app.calculateOnePointCalibration()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow cursor-pointer">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i> Tính & Áp Dụng Mốc Gốc
+                        </button>
+                        <button onclick="app.resetCalibrationToZero()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium cursor-pointer">
+                            Reset 0
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs text-slate-400 font-medium">Hiệu chuẩn thủ công sai số (ΔX, ΔY, ΔZ mét):</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-500">ΔX (Bắc)</span>
+                            <input type="number" step="0.001" id="calibDx" value="0.000" class="w-full bg-slate-800 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-500">ΔY (Đông)</span>
+                            <input type="number" step="0.001" id="calibDy" value="0.000" class="w-full bg-slate-800 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-500">ΔZ (Cao độ)</span>
+                            <input type="number" step="0.001" id="calibDz" value="0.000" class="w-full bg-slate-800 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                    </div>
+                </div>
+                <button onclick="app.saveCalibration()" class="bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer">Lưu Tham Số Hiệu Chuẩn</button>
             </div>
         </div>
     </div>
@@ -505,8 +640,38 @@
                 </div>
             </div>
             <div class="flex gap-2 mt-2">
-                <button onclick="app.saveCapturedPoint()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold">Lưu Điểm</button>
-                <button onclick="document.getElementById('captureModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+                <button onclick="app.saveCapturedPoint()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer">Lưu Điểm</button>
+                <button onclick="document.getElementById('captureModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONTOUR SETTINGS -->
+    <div id="contourModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-3">
+            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="mountain" class="w-5 h-5 text-purple-400"></i> Nội Suy Đường Đồng Mức Marching Squares
+            </h3>
+            <div class="flex flex-col gap-2 text-xs">
+                <div>
+                    <label class="text-slate-400 font-medium">Khoảng Cao Đều (Contour Interval):</label>
+                    <select id="contourInterval" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none">
+                        <option value="0.5">0.5 mét (Chi tiết cao)</option>
+                        <option value="1" selected>1.0 mét (Tiêu chuẩn)</option>
+                        <option value="2">2.0 mét</option>
+                        <option value="5">5.0 mét (Địa hình rộng)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Nguồn Dữ Liệu Điểm Z:</label>
+                    <div class="bg-slate-800 p-2.5 rounded-xl text-slate-300 mt-1 text-[11px]">
+                        Điểm đo thực địa + Đỉnh file DXF/KML (Tổng số: <span id="contourPointsCount" class="text-emerald-400 font-bold">0</span> điểm)
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-2">
+                <button onclick="app.executeGenerateContours()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer">Thực Hiện Marching Squares</button>
+                <button onclick="document.getElementById('contourModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer">Hủy</button>
             </div>
         </div>
     </div>
@@ -891,10 +1056,9 @@
             async identifyMapClickAndFillPanel(lat, lon) {
                 const vn = this.transformer.wgs84ToVN2000(lat, lon, 0);
 
-                // Mở panel tọa độ lên nếu đang ẩn
+                // Mở panel tọa độ lên
                 this.toggleCoordPanel(true);
 
-                // Cập nhật giá trị hiển thị tạm thời
                 document.getElementById('panelCoordX').textContent = vn.x.toFixed(3) + ' m';
                 document.getElementById('panelCoordY').textContent = vn.y.toFixed(3) + ' m';
                 document.getElementById('panelCoordLat').textContent = lat.toFixed(6);
@@ -1060,14 +1224,14 @@
                 const conT = document.getElementById('tabContentTools');
 
                 if (tab === 'points') {
-                    btnP.className = 'py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition';
-                    btnT.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white';
+                    btnP.className = 'py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition cursor-pointer';
+                    btnT.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white cursor-pointer';
                     conP.classList.remove('hidden');
                     conT.classList.add('hidden');
                     this.renderPointsTable();
                 } else {
-                    btnT.className = 'py-3 text-xs font-bold text-purple-400 border-b-2 border-purple-500 flex items-center justify-center gap-1.5 transition';
-                    btnP.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white';
+                    btnT.className = 'py-3 text-xs font-bold text-purple-400 border-b-2 border-purple-500 flex items-center justify-center gap-1.5 transition cursor-pointer';
+                    btnP.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white cursor-pointer';
                     conT.classList.remove('hidden');
                     conP.classList.add('hidden');
                 }
@@ -1118,7 +1282,7 @@
                             <p class="text-[10px] text-slate-400">${p.points.length} điểm đo | Tỉnh: ${p.province}</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            ${!active ? `<button onclick="event.stopPropagation(); app.deleteProject('${p.id}')" class="text-rose-400 hover:text-rose-300 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-emerald-400 text-[10px] font-bold">Đang mở</span>'}
+                            ${!active ? `<button onclick="event.stopPropagation(); app.deleteProject('${p.id}')" class="text-rose-400 hover:text-rose-300 p-1 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-emerald-400 text-[10px] font-bold">Đang mở</span>'}
                         </div>
                     `;
                     con.appendChild(div);
@@ -1405,11 +1569,9 @@
                             const acc = pos.coords.accuracy || 3.0;
 
                             let rawAlt = 0;
-                            // Yêu cầu Bước 2.3: Nếu thiết bị có trả về altitude !== null thì dùng làm Z_thô; nếu null thì fallback DEM SRTM 30m
                             if (pos.coords.altitude !== null && pos.coords.altitude !== undefined) {
                                 rawAlt = pos.coords.altitude;
                             } else {
-                                // Fallback DEM API
                                 try {
                                     const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);
                                     const data = await res.json();
@@ -1591,7 +1753,7 @@
                             <p class="text-[11px] text-slate-400 mt-0.5">X: ${pt.x} | Y: ${pt.y} | <span class="text-amber-400 font-bold">Z: ${pt.elevation}m</span></p>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button onclick="app.deletePoint('${pt.id}')" class="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-slate-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            <button onclick="app.deletePoint('${pt.id}')" class="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-slate-700 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                         </div>
                     `;
                     container.appendChild(div);
@@ -1666,7 +1828,7 @@
                             <p class="font-bold text-white">${l.name}</p>
                             <p class="text-[10px] text-slate-400">Số lượng phần tử: ${l.elements ? l.elements.length : 0}</p>
                         </div>
-                        <button onclick="app.removeLayer(${idx})" class="text-rose-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <button onclick="app.removeLayer(${idx})" class="text-rose-400 hover:text-rose-300 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     `;
                     con.appendChild(div);
                 });
@@ -1693,6 +1855,7 @@
 
             async confirmFileImport() {
                 document.getElementById('importCoordModal').classList.add('hidden');
+                const coordSys = document.querySelector('input[name="importCoordSys"]:checked').value;
                 const file = this.pendingImportFile;
                 if (!file) return;
 
@@ -1717,7 +1880,6 @@
                         }
                     });
                 } else if (ext === 'kml' || ext === 'kmz') {
-                    // KML simple parser
                     const parser = new DOMParser();
                     const xmlDoc = parser.parseFromString(text, 'text/xml');
                     const coordsNodes = xmlDoc.getElementsByTagName('coordinates');
@@ -1791,6 +1953,187 @@
                     link.download = `${this.currentProject.name}.dxf`;
                     link.click();
                 }
+            }
+
+            // ==========================================
+            // INTERACTIVE SURVEY TOOLS
+            // ==========================================
+            activateTool(toolName) {
+                // Đóng menu Công Cụ Nhanh khi bấm chọn công cụ
+                document.getElementById('trToolbarContent').classList.add('hidden');
+
+                this.cancelActiveTool();
+                this.activeTool = toolName;
+                this.toolCoords = [];
+                this.toolLayerGroup = L.layerGroup().addTo(this.map);
+
+                const hud = document.getElementById('toolHUD');
+                const title = document.getElementById('hudTitle');
+                const content = document.getElementById('hudContent');
+                const actions = document.getElementById('hudActions');
+
+                hud.classList.remove('hidden');
+
+                if (toolName === 'distance') {
+                    title.textContent = 'Đo Khoảng Cách 2D / 3D';
+                    content.textContent = 'Đang đo khoảng cách: 0.00 m — Chạm các điểm trên bản đồ.';
+                    actions.innerHTML = `
+                        <button onclick="app.finishDistanceTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Hoàn Tất</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy / Xóa</button>
+                    `;
+                } else if (toolName === 'area') {
+                    title.textContent = 'Tính Diện Tích (m² / ha)';
+                    content.textContent = 'Đang đo diện tích — Chạm ít nhất 3 điểm tạo đa giác.';
+                    actions.innerHTML = `
+                        <button onclick="app.finishAreaTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Hoàn Tất</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy / Xóa</button>
+                    `;
+                } else if (toolName === 'stakeout') {
+                    title.textContent = 'Dẫn Đường Stakeout';
+                    if (this.currentProject.points.length === 0) {
+                        content.textContent = 'Chưa có điểm thiết kế nào trong dự án!';
+                        actions.innerHTML = `<button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs flex-1 cursor-pointer">Đóng</button>`;
+                        return;
+                    }
+                    let opts = '<select id="stakeoutTarget" class="bg-slate-800 text-white p-2 rounded text-xs w-full mb-2 outline-none border border-slate-700">';
+                    this.currentProject.points.forEach(p => {
+                        opts += `<option value="${p.id}">${p.name} (${p.code}) - X:${p.x.toFixed(1)}, Y:${p.y.toFixed(1)}</option>`;
+                    });
+                    opts += '</select>';
+                    content.innerHTML = opts + '<p class="text-[10px] text-slate-400">Chọn điểm đích từ danh sách điểm đo/file đã nạp.</p>';
+                    actions.innerHTML = `
+                        <button onclick="app.startStakeoutNavigation()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Bắt Đầu</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Đóng</button>
+                    `;
+                } else if (toolName === 'contour') {
+                    const pointsWithZ = this.getAllElevationPoints();
+                    document.getElementById('contourPointsCount').textContent = pointsWithZ.length;
+                    document.getElementById('contourModal').classList.remove('hidden');
+                    hud.classList.add('hidden');
+                } else if (toolName === 'cutfill') {
+                    title.textContent = 'Khoanh Vùng San Lấp Mặt Bằng';
+                    content.textContent = 'Chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn, sau đó bấm Thiết Lập Cao Độ.';
+                    actions.innerHTML = `
+                        <button onclick="app.finishCutFillBoundary()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Thiết Lập Cao Độ & Tính</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy</button>
+                    `;
+                    this.populateCutFillPolygonSelect();
+                }
+            }
+
+            handleToolMapClick(e) {
+                if (!['distance', 'area', 'cutfill'].includes(this.activeTool)) return;
+                const { lat, lng } = e.latlng;
+                const vn = this.transformer.wgs84ToVN2000(lat, lng, this.currentCoords.alt);
+                this.toolCoords.push({ lat, lon: lng, x: vn.x, y: vn.y, elevation: vn.elevation });
+
+                L.circleMarker([lat, lng], { radius: 5, color: '#f59e0b', fill: true, fillColor: '#d97706', fillOpacity: 1 }).addTo(this.toolLayerGroup);
+
+                if (this.activeTool === 'distance' && this.toolCoords.length >= 2) {
+                    let totalDist = 0;
+                    for (let i = 1; i < this.toolCoords.length; i++) {
+                        const p1 = this.toolCoords[i-1];
+                        const p2 = this.toolCoords[i];
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        totalDist += Math.sqrt(dx*dx + dy*dy);
+                    }
+                    L.polyline(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f59e0b', weight: 3 }).addTo(this.toolLayerGroup);
+                    document.getElementById('hudContent').textContent = `Tổng khoảng cách: ${totalDist.toFixed(3)} m (${this.toolCoords.length} điểm)`;
+                } else if (this.activeTool === 'area' && this.toolCoords.length >= 3) {
+                    let area = 0;
+                    let perimeter = 0;
+                    const n = this.toolCoords.length;
+                    for (let i = 0; i < n; i++) {
+                        const p1 = this.toolCoords[i];
+                        const p2 = this.toolCoords[(i + 1) % n];
+                        area += (p1.y + p2.y) * (p1.x - p2.x);
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        perimeter += Math.sqrt(dx*dx + dy*dy);
+                    }
+                    area = Math.abs(area) / 2.0;
+                    const ha = area / 10000.0;
+                    L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#10b981', weight: 2, fillColor: '#10b981', fillOpacity: 0.3 }).addTo(this.toolLayerGroup);
+                    document.getElementById('hudContent').textContent = `Diện tích: ${area.toFixed(2)} m² (${ha.toFixed(4)} ha)\nChu vi: ${perimeter.toFixed(2)} m`;
+                } else if (this.activeTool === 'cutfill' && this.toolCoords.length >= 3) {
+                    L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.2 }).addTo(this.toolLayerGroup);
+                    document.getElementById('hudContent').textContent = `Đã chọn ${this.toolCoords.length} điểm ranh giới san lấp. Bấm "Thiết Lập Cao Độ & Tính" để tiếp tục.`;
+                }
+            }
+
+            finishDistanceTool() {
+                alert('Đã hoàn tất đo khoảng cách. Tổng chiều dài: ' + document.getElementById('hudContent').textContent);
+                this.cancelActiveTool();
+            }
+
+            finishAreaTool() {
+                alert('Đã hoàn tất đo diện tích. ' + document.getElementById('hudContent').textContent);
+                this.cancelActiveTool();
+            }
+
+            finishCutFillBoundary() {
+                if (!this.cutFillBoundary || this.cutFillBoundary.length < 3) {
+                    if (!this.toolCoords || this.toolCoords.length < 3) {
+                        alert('Vui lòng chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn!');
+                        return;
+                    }
+                    this.cutFillBoundary = [...this.toolCoords];
+                }
+                this.cancelActiveTool();
+                document.getElementById('cutFillModal').classList.remove('hidden');
+                this.populateCutFillPolygonSelect();
+            }
+
+            startStakeoutNavigation() {
+                const targetId = document.getElementById('stakeoutTarget').value;
+                const targetPt = this.currentProject.points.find(p => p.id === targetId);
+                if (!targetPt) return;
+
+                this.stakeoutTargetPoint = targetPt;
+                this.toolLayerGroup.clearLayers();
+                L.circleMarker([targetPt.latitude, targetPt.longitude], { radius: 8, color: '#ef4444', fill: true, fillColor: '#dc2626', fillOpacity: 1 }).addTo(this.toolLayerGroup).bindPopup(`<b>Mục tiêu:</b> ${targetPt.name}`).openPopup();
+
+                const updateStakeoutHUD = () => {
+                    if (this.activeTool !== 'stakeout') return;
+                    const curVn = this.transformer.wgs84ToVN2000(this.currentCoords.lat, this.currentCoords.lon, this.currentCoords.alt);
+                    const dx = targetPt.x - curVn.x;
+                    const dy = targetPt.y - curVn.y;
+                    const dz = targetPt.elevation - curVn.elevation;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    let az = Math.atan2(dy, dx) * (180 / Math.PI);
+                    if (az < 0) az += 360;
+
+                    if (this.stakeoutLine) this.toolLayerGroup.removeLayer(this.stakeoutLine);
+                    this.stakeoutLine = L.polyline([[this.currentCoords.lat, this.currentCoords.lon], [targetPt.latitude, targetPt.longitude]], { color: '#ef4444', weight: 2, dashArray: '5, 5' }).addTo(this.toolLayerGroup);
+
+                    document.getElementById('hudContent').innerHTML = `
+                        <b>Đích:</b> ${targetPt.name}<br>
+                        <b>Khoảng cách:</b> <span class="text-emerald-400 font-bold">${dist.toFixed(3)} m</span><br>
+                        <b>Góc Azimuth:</b> ${az.toFixed(2)}°<br>
+                        <b>ΔX (Bắc/Nam):</b> ${dx >= 0 ? '+' : ''}${dx.toFixed(3)} m<br>
+                        <b>ΔY (Đông/Tây):</b> ${dy >= 0 ? '+' : ''}${dy.toFixed(3)} m<br>
+                        <b>ΔZ (Cao độ):</b> ${dz >= 0 ? '+' : ''}${dz.toFixed(3)} m
+                    `;
+                };
+
+                updateStakeoutHUD();
+                this.stakeoutInterval = setInterval(updateStakeoutHUD, 1000);
+            }
+
+            cancelActiveTool() {
+                this.activeTool = null;
+                if (this.toolLayerGroup) {
+                    this.map.removeLayer(this.toolLayerGroup);
+                    this.toolLayerGroup = null;
+                }
+                if (this.stakeoutInterval) {
+                    clearInterval(this.stakeoutInterval);
+                    this.stakeoutInterval = null;
+                }
+                document.getElementById('toolHUD').classList.add('hidden');
+                document.getElementById('contourModal').classList.add('hidden');
+                document.getElementById('cutFillModal').classList.add('hidden');
             }
         }
 
