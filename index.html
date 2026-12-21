@@ -1,0 +1,2977 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TopoSurvey VN-34 v6.5 Pro - Khảo Sát Địa Hình & San Lấp Mặt Bằng RTK</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Proj4js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
+    <!-- JSZip for KMZ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { touch-action: manipulation; }
+        .leaflet-container { width: 100%; height: 100%; background: #0f172a; font-family: inherit; }
+        .contour-label { background: transparent; border: none; box-shadow: none; font-size: 10px; font-weight: bold; color: #f59e0b; text-shadow: 1px 1px 2px #000; }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Dark mode styling for Leaflet popups */
+        .leaflet-popup-content-wrapper {
+            background: #0f172a !important;
+            color: #f8fafc !important;
+            border: 1px solid #334155 !important;
+            border-radius: 0.75rem !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7), 0 8px 10px -6px rgba(0, 0, 0, 0.7) !important;
+            padding: 2px !important;
+        }
+        .leaflet-popup-tip {
+            background: #0f172a !important;
+            border-top: 1px solid #334155 !important;
+            border-left: 1px solid #334155 !important;
+            box-shadow: none !important;
+        }
+        .leaflet-popup-content {
+            margin: 6px 8px !important;
+            line-height: 1.4 !important;
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            color: #94a3b8 !important;
+            padding: 6px 8px 0 0 !important;
+        }
+        .leaflet-container a.leaflet-popup-close-button:hover {
+            color: #f8fafc !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+    <!-- TOP HEADER NAVBAR -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between z-30 shrink-0 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="bg-emerald-500/10 border border-emerald-500/30 p-2 rounded-xl text-emerald-400">
+                <i data-lucide="compass" class="w-6 h-6 animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm tracking-wide text-white flex items-center gap-2">
+                    TOPO SURVEY VN-34
+                    <span class="bg-emerald-500/20 text-emerald-400 text-[10px] px-2 py-0.5 rounded-full border border-emerald-500/30 font-mono">v6.5 Pro</span>
+                </h1>
+                <p class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                    <span id="activeProjectNameHeader" class="text-emerald-300 font-semibold">Dự án mặc định</span> |
+                    <span id="activeProvinceHeader" class="text-slate-300">Kon Tum (L0: 107°30')</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="app.toggleGpsConnectionModal(true)" class="bg-emerald-600/90 hover:bg-emerald-600 border border-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow">
+                <i data-lucide="radio" class="w-4 h-4 animate-pulse text-white"></i>
+                <span class="hidden sm:inline">Kết Nối GPS / RTK</span>
+            </button>
+            <button onclick="app.toggleProjectModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition shadow">
+                <i data-lucide="folder-kanban" class="w-4 h-4 text-emerald-400"></i>
+                <span class="hidden sm:inline">Dự Án</span>
+            </button>
+            <button onclick="app.toggleLayerModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition shadow">
+                <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
+                <span class="hidden sm:inline">Layer / Nạp File</span>
+            </button>
+            <button onclick="app.toggleSettingsModal(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition shadow">
+                <i data-lucide="sliders" class="w-4 h-4 text-purple-400"></i>
+                <span class="hidden sm:inline">Cài Đặt</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 relative overflow-hidden flex flex-col md:flex-row">
+
+        <!-- MAP CONTAINER -->
+        <div class="flex-1 h-full relative" id="mapContainer">
+            <div id="map" class="w-full h-full z-10"></div>
+
+            <!-- COLLAPSIBLE TOP-LEFT TOOLBAR (GPS Status Badge & Map Layer) -->
+            <div class="absolute top-3 left-3 z-20 flex flex-col gap-2">
+                <div id="gpsStatusBadge" onclick="app.toggleGpsConnectionModal(true)" class="bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer hover:bg-slate-850 transition">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" id="gpsDot"></span>
+                    <span id="gpsStatusText" class="font-mono text-[11px] text-amber-300 font-bold">Chờ tín hiệu GPS / RTK...</span>
+                </div>
+                <button onclick="app.toggleToolbar('tl')" class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 text-white p-2 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-2 text-xs font-medium w-fit">
+                    <i data-lucide="map" class="w-4 h-4 text-cyan-400"></i>
+                    <span>Đổi Bản Đồ Nền</span>
+                </button>
+                <div id="tlToolbarContent" class="bg-slate-900/90 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl shadow-2xl flex flex-col gap-2 w-52 hidden">
+                    <select id="basemapSelect" onchange="app.changeBasemap(this.value)" class="bg-slate-800 text-slate-200 text-xs p-2 rounded-xl border border-slate-700 outline-none">
+                        <option value="googleSat">Google Satellite (Vệ Tinh Nét Cao)</option>
+                        <option value="googleHybrid">Google Hybrid (Vệ Tinh + Giao Thông)</option>
+                        <option value="googleTerrain">Google Terrain (Địa Hình Đồi Núi)</option>
+                        <option value="openTopo">OpenTopoMap (Đồng Mức Quốc Tế)</option>
+                        <option value="esriSatellite">Esri World Imagery</option>
+                        <option value="esriTopo">Esri World Topo Map</option>
+                        <option value="osm">OpenStreetMap</option>
+                        <option value="offlineGrid">VN-2000 Offline Grid (Lưới Động)</option>
+                    </select>
+                    <button onclick="app.centerToGPS()" class="bg-emerald-600/80 hover:bg-emerald-600 text-white py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow">
+                        <i data-lucide="crosshair" class="w-4 h-4"></i> Về Vị Trí GPS
+                    </button>
+                </div>
+            </div>
+
+            <!-- COLLAPSIBLE TOP-RIGHT TOOLBAR (Active Tools Quick Switch) -->
+            <div class="absolute top-3 right-3 z-20 flex flex-col items-end gap-2">
+                <button onclick="app.toggleToolbar('tr')" class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 text-white p-2.5 rounded-xl shadow-lg hover:bg-slate-800 flex items-center gap-2 text-xs font-medium">
+                    <i data-lucide="wrench" class="w-4 h-4 text-amber-400"></i>
+                    <span>Công Cụ Nhanh</span>
+                </button>
+                <div id="trToolbarContent" class="bg-slate-900/90 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl shadow-2xl flex flex-col gap-2 w-52">
+                    <button onclick="app.openCaptureModeModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow">
+                        <i data-lucide="map-pin-plus" class="w-4 h-4"></i> Bắt Điểm Đo
+                    </button>
+                    <button onclick="app.triggerTimemarkCamera()" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow">
+                        <i data-lucide="camera" class="w-4 h-4"></i> Chụp Ảnh Timemark
+                    </button>
+                    <button onclick="app.activateTool('distance')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                        <i data-lucide="ruler" class="w-4 h-4 text-blue-400"></i> Đo Khoảng Cách
+                    </button>
+                    <button onclick="app.activateTool('area')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                        <i data-lucide="pentagon" class="w-4 h-4 text-emerald-400"></i> Tính Diện Tích
+                    </button>
+                    <button onclick="app.activateTool('stakeout')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                        <i data-lucide="locate-fixed" class="w-4 h-4 text-amber-400"></i> Dẫn Đường Stakeout
+                    </button>
+                    <button onclick="app.activateTool('contour')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition">
+                        <i data-lucide="mountain" class="w-4 h-4 text-purple-400"></i> Đồng Mức Marching Squares
+                    </button>
+                    <button onclick="app.activateTool('cutfill')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium flex items-center gap-2 transition border border-rose-500/30">
+                        <i data-lucide="grid" class="w-4 h-4 text-rose-400"></i> Tính Khối Lượng Đào Đắp
+                    </button>
+                </div>
+            </div>
+
+            <!-- FLOATING HUD FOR ACTIVE TOOL -->
+            <div id="toolHUD" class="absolute bottom-16 left-3 right-3 md:left-auto md:right-3 md:w-80 z-20 bg-slate-900/95 backdrop-blur-md border border-slate-800 p-3.5 rounded-2xl shadow-2xl hidden flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <span id="hudTitle" class="text-xs font-bold text-emerald-400 uppercase">Đang chạy công cụ</span>
+                    <button onclick="app.cancelActiveTool()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <div id="hudContent" class="text-xs text-slate-300 font-mono"></div>
+                <div class="flex gap-2 mt-1" id="hudActions"></div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR / BOTTOM TABS -->
+        <div class="w-full md:w-96 bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col h-72 md:h-full z-20 shrink-0">
+            <!-- TAB HEADERS -->
+            <div class="grid grid-cols-2 border-b border-slate-800 bg-slate-950/50">
+                <button onclick="app.switchTab('points')" id="tabBtnPoints" class="py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="list-ordered" class="w-4 h-4"></i> Danh Sách Điểm Đo (<span id="pointCountBadge">0</span>)
+                </button>
+                <button onclick="app.switchTab('tools')" id="tabBtnTools" class="py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white">
+                    <i data-lucide="calculator" class="w-4 h-4"></i> Công Cụ & Xuất File
+                </button>
+            </div>
+
+            <!-- TAB 1: POINTS LIST -->
+            <div id="tabContentPoints" class="flex-1 flex flex-col p-3 overflow-hidden">
+                <div class="flex items-center justify-between mb-2 gap-2">
+                    <input type="text" id="searchPointInput" oninput="app.filterPoints(this.value)" placeholder="Tìm kiếm điểm đo..." class="bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs border border-slate-700 flex-1 outline-none">
+                    <button onclick="app.openCaptureModeModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 shadow">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm
+                    </button>
+                </div>
+                <div id="pointsListNotice" class="text-[10px] text-amber-400 mb-1 hidden"></div>
+                <div class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1" id="pointsListContainer">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- TAB 2: TOOLS & EXPORT -->
+            <div id="tabContentTools" class="flex-1 flex flex-col p-3 overflow-y-auto gap-4 hidden">
+                <div class="bg-slate-800/50 border border-slate-800 p-3 rounded-2xl flex flex-col gap-2.5">
+                    <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4"></i> Xuất Dữ Liệu Khảo Sát
+                    </h3>
+                    <p class="text-[11px] text-slate-400">Xuất toàn bộ điểm đo, ảnh Timemark, đường đồng mức và bảng khối lượng đào đắp tương thích AutoCAD, Google Earth và Excel.</p>
+                    <div class="grid grid-cols-3 gap-2 mt-1">
+                        <button onclick="app.exportData('csv')" class="bg-blue-600/80 hover:bg-blue-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất CSV
+                        </button>
+                        <button onclick="app.exportData('dxf')" class="bg-purple-600/80 hover:bg-purple-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition">
+                            <i data-lucide="file-code" class="w-4 h-4"></i> Xuất DXF
+                        </button>
+                        <button onclick="app.exportData('kml')" class="bg-amber-600/80 hover:bg-amber-600 text-white py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-1 shadow transition">
+                            <i data-lucide="globe" class="w-4 h-4"></i> Xuất KML
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/50 border border-slate-800 p-3 rounded-2xl flex flex-col gap-2.5">
+                    <h3 class="text-xs font-bold text-purple-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="cpu" class="w-4 h-4"></i> Trạng Thái GPS & GNSS RTK
+                    </h3>
+                    <div class="text-xs text-slate-300 font-mono flex flex-col gap-1 bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                        <div class="flex justify-between"><span>Nguồn:</span> <span id="hudGpsSource" class="text-cyan-400 font-bold">GPS Nội Bộ</span></div>
+                        <div class="flex justify-between"><span>Trạng thái:</span> <span id="hudGpsMode" class="text-amber-400 font-bold">Chờ tín hiệu</span></div>
+                        <div class="flex justify-between"><span>Vĩ độ (Lat):</span> <span id="hudLat" class="text-white">--</span></div>
+                        <div class="flex justify-between"><span>Kinh độ (Lon):</span> <span id="hudLon" class="text-white">--</span></div>
+                        <div class="flex justify-between"><span>Cao độ (H):</span> <span id="hudAlt" class="text-white">--</span></div>
+                        <div class="flex justify-between"><span>Độ chính xác:</span> <span id="hudAcc" class="text-amber-400">--</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIDDEN CAMERA INPUT -->
+    <input type="file" id="timemarkCameraInput" accept="image/*" capture="environment" class="hidden" onchange="app.handleTimemarkPhotoCaptured(event)">
+
+    <!-- MODAL: GPS / GNSS RTK CONNECTION MANAGER -->
+    <div id="gpsConnectionModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[1000] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col p-5 gap-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                    <i data-lucide="radio" class="w-5 h-5 text-emerald-400"></i> Cổng Kết Nối Thiết Bị Định Vị (GPS / GNSS RTK)
+                </h3>
+                <button onclick="app.toggleGpsConnectionModal(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="flex flex-col gap-3 text-xs">
+                <button onclick="app.connectGpsMode('internal')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group">
+                    <div class="bg-emerald-500/20 text-emerald-400 p-2.5 rounded-xl group-hover:bg-emerald-500/30"><i data-lucide="smartphone" class="w-5 h-5"></i></div>
+                    <div class="flex-1">
+                        <p class="font-bold text-white">Chế độ 1: GPS Nội Bộ / Mock Location</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Sử dụng định vị thiết bị Android (Kết nối app RTK qua Mock Location)</p>
+                    </div>
+                </button>
+                <button onclick="app.connectGpsMode('serial')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group">
+                    <div class="bg-cyan-500/20 text-cyan-400 p-2.5 rounded-xl group-hover:bg-cyan-500/30"><i data-lucide="bluetooth" class="w-5 h-5"></i></div>
+                    <div class="flex-1">
+                        <p class="font-bold text-white">Chế độ 2: Máy Thu GNSS RTK Trực Tiếp (NMEA 0183)</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Kết nối Bluetooth / USB Serial đọc chuỗi $GPGGA/$GNGGA</p>
+                    </div>
+                </button>
+                <button onclick="app.connectGpsMode('sim')" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3.5 rounded-xl flex items-center gap-3 text-left transition group">
+                    <div class="bg-amber-500/20 text-amber-400 p-2.5 rounded-xl group-hover:bg-amber-500/30"><i data-lucide="cpu" class="w-5 h-5"></i></div>
+                    <div class="flex-1">
+                        <p class="font-bold text-white">Chế độ 3: Ngắt Kết Nối / Mô Phỏng Văn Phòng</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Giả lập tọa độ thủ công để kiểm tra bản vẽ khi không có thiết bị</p>
+                    </div>
+                </button>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl font-mono text-[11px] text-slate-300 border border-slate-800 flex flex-col gap-1">
+                <div class="flex justify-between"><span>Trạng thái hiện tại:</span> <span id="modalGpsStatus" class="text-amber-400 font-bold">Chờ tín hiệu GPS / RTK...</span></div>
+                <div class="flex justify-between"><span>Chất lượng Fix:</span> <span id="modalFixQuality" class="text-white">Chưa xác định</span></div>
+            </div>
+            <button onclick="app.toggleGpsConnectionModal(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2.5 rounded-xl text-xs font-medium">Đóng</button>
+        </div>
+    </div>
+
+    <!-- MODAL: PROJECT MANAGER -->
+    <div id="projectModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-white flex items-center gap-2 text-sm">
+                    <i data-lucide="folder-kanban" class="w-5 h-5 text-emerald-400"></i> Quản Lý Dự Án Khảo Sát (IndexedDB)
+                </h3>
+                <button onclick="app.toggleProjectModal(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 flex flex-col gap-4 overflow-y-auto">
+                <button onclick="app.generateDemoPoints()" class="bg-purple-600 hover:bg-purple-500 text-white py-2.5 px-3 rounded-xl text-xs font-bold w-full flex items-center justify-center gap-2 shadow">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Tạo Dữ Liệu Mẫu Test (100 Điểm Địa Hình)
+                </button>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs text-slate-400 font-medium">Tạo Dự Án Mới:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="newProjectNameInput" placeholder="Nhập tên công trình / dự án..." class="flex-1 bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 text-xs outline-none">
+                        <button onclick="app.createNewProject()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold">Tạo</button>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs text-slate-400 font-medium">Chọn Tỉnh / Thành Phố (34 Tỉnh Sáp Nhập & L0):</label>
+                    <select id="projectProvinceSelect" onchange="app.changeProjectProvince(this.value)" class="bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 text-xs outline-none">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs text-slate-400 font-medium">Danh Sách Dự Án Đã Lưu:</label>
+                    <div id="projectListContainer" class="flex flex-col gap-2 max-h-48 overflow-y-auto">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: LAYER MANAGER & FILE IMPORT -->
+    <div id="layerModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-white flex items-center gap-2 text-sm">
+                    <i data-lucide="layers" class="w-5 h-5 text-cyan-400"></i> Quản Lý Layer & Nạp File Bản Vẽ
+                </h3>
+                <button onclick="app.toggleLayerModal(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 flex flex-col gap-4 overflow-y-auto">
+                <div class="border-2 border-dashed border-slate-700 hover:border-cyan-500 p-6 rounded-xl flex flex-col items-center justify-center cursor-pointer bg-slate-800/40 transition" onclick="document.getElementById('fileInput').click()">
+                    <i data-lucide="upload-cloud" class="w-10 h-10 text-cyan-400 mb-2"></i>
+                    <p class="text-xs font-medium text-slate-200">Nhấn để chọn tệp bản vẽ & GIS (.KMZ, .KML, .DXF, .CSV, .TXT)</p>
+                    <p class="text-[10px] text-slate-400 mt-1">Lưu trữ không giới hạn qua IndexedDB</p>
+                    <input type="file" id="fileInput" class="hidden" accept=".kmz,.kml,.dxf,.csv,.txt,.dwg" onchange="app.handleFileSelected(event)">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Danh sách Layer bản vẽ</h4>
+                    <div id="layersListContainer" class="flex flex-col gap-2">
+                        <p class="text-xs text-slate-500">Chưa có layer nào được nạp.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPORT COORDINATE SYSTEM CONFIRMATION -->
+    <div id="importCoordModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[1000] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-4">
+            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="globe" class="w-5 h-5 text-emerald-400"></i> Chọn Hệ Tọa Độ Tệp Nhập
+            </h3>
+            <p class="text-xs text-slate-300">Tệp bạn vừa chọn đang ở hệ tọa độ nào? Hệ thống sẽ tự động quy đổi chuẩn xác.</p>
+            <div class="flex flex-col gap-2">
+                <label class="flex items-center gap-2 bg-slate-800 p-3 rounded-xl cursor-pointer hover:bg-slate-750">
+                    <input type="radio" name="importCoordSys" value="vn2000" checked class="text-emerald-500">
+                    <div class="text-xs">
+                        <p class="font-bold text-white">VN-2000 (Hệ phẳng theo tỉnh đang chọn)</p>
+                        <p class="text-[10px] text-slate-400">Tọa độ X (Bắc), Y (Đông) mét</p>
+                    </div>
+                </label>
+                <label class="flex items-center gap-2 bg-slate-800 p-3 rounded-xl cursor-pointer hover:bg-slate-750">
+                    <input type="radio" name="importCoordSys" value="wgs84" class="text-emerald-500">
+                    <div class="text-xs">
+                        <p class="font-bold text-white">WGS-84 (Kinh độ / Vĩ độ)</p>
+                        <p class="text-[10px] text-slate-400">Độ thập phân (Longitude, Latitude)</p>
+                    </div>
+                </label>
+            </div>
+            <div class="flex gap-2 mt-2">
+                <button onclick="app.confirmFileImport()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold">Xác Nhận Nạp</button>
+                <button onclick="document.getElementById('importCoordModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CAPTURE MODE SELECTION -->
+    <div id="captureModeModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-3">
+            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="map-pin-plus" class="w-5 h-5 text-emerald-400"></i> Chọn Phương Thức Bắt Điểm Đo
+            </h3>
+            <div class="flex flex-col gap-2">
+                <button onclick="app.startCaptureGPS()" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3 rounded-xl flex items-center gap-3 text-left transition">
+                    <div class="bg-emerald-500/20 text-emerald-400 p-2 rounded-lg"><i data-lucide="navigation" class="w-5 h-5"></i></div>
+                    <div>
+                        <p class="font-bold text-xs text-white" id="captureModeTitleBtn">Lấy Vị Trí GPS / RTK Hiện Tại</p>
+                        <p class="text-[10px] text-slate-400" id="captureModeDescBtn">Tự động nhận diện RTK (Lưu ngay) hoặc GPS điện thoại (Đo trung bình)</p>
+                    </div>
+                </button>
+                <button onclick="app.startCaptureMapClick()" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 p-3 rounded-xl flex items-center gap-3 text-left transition">
+                    <div class="bg-cyan-500/20 text-cyan-400 p-2 rounded-lg"><i data-lucide="mouse-pointer-click" class="w-5 h-5"></i></div>
+                    <div>
+                        <p class="font-bold text-xs text-white">Chấm Trực Tiếp Trên Bản Đồ</p>
+                        <p class="text-[10px] text-slate-400">Chạm vào bất kỳ vị trí nào trên bản đồ để lưu điểm</p>
+                    </div>
+                </button>
+            </div>
+            <button onclick="document.getElementById('captureModeModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-xl text-xs font-medium mt-1">Đóng</button>
+        </div>
+    </div>
+
+    <!-- MODAL: EPOCH AVERAGING -->
+    <div id="averagingModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[1000] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-3">
+            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="activity" class="w-5 h-5 text-amber-400 animate-spin"></i> Đang Đo Trung Bình (Epoch Averaging)
+            </h3>
+            <p class="text-xs text-slate-300">Hệ thống đang thu thập các mẫu tọa độ để loại bỏ nhiễu và tính trung bình có trọng số...</p>
+            <div class="bg-slate-800 p-3 rounded-xl flex flex-col gap-2 font-mono text-xs">
+                <div class="flex justify-between"><span>Thời gian còn lại:</span> <span id="avgTimer" class="text-amber-400 font-bold">10s</span></div>
+                <div class="flex justify-between"><span>Số mẫu thu thập:</span> <span id="avgSamplesCount" class="text-white font-bold">0</span></div>
+                <div class="flex justify-between"><span>Độ chính xác TB:</span> <span id="avgAccVal" class="text-emerald-400 font-bold">--</span></div>
+            </div>
+            <div class="flex gap-2 mt-1">
+                <button onclick="app.stopAveragingAndCapture()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold">Chốt Ngay & Lưu</button>
+                <button onclick="app.cancelAveraging()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CUT & FILL SETTINGS -->
+    <div id="cutFillModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[1000] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col p-5 gap-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                    <i data-lucide="grid" class="w-5 h-5 text-rose-400"></i> Thiết Lập Thông Số San Lấp Mặt Bằng
+                </h3>
+                <button onclick="document.getElementById('cutFillModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="flex flex-col gap-3 text-xs">
+                <div>
+                    <label class="text-slate-400 font-medium">Chọn Vùng Polygon Ranh Giới:</label>
+                    <select id="cutFillPolygonSelect" onchange="app.selectPolygonForCutFill(this.value)" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none">
+                        <option value="">-- Tự khoanh vùng trên bản đồ --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Cao Độ Thiết Kế H_tk (m):</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="number" step="0.001" id="cutFillHtkInput" placeholder="Ví dụ: 15.500" class="flex-1 bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 font-mono outline-none">
+                        <button onclick="app.autoFillAverageHtk()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">Gợi Ý H_tb</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Kích Thước Cạnh Ô Lưới (m):</label>
+                    <select id="cutFillGridSize" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none">
+                        <option value="1.0">1.0 m (Rất chi tiết)</option>
+                        <option value="2.0" selected>2.0 m (Khuyên dùng)</option>
+                        <option value="5.0">5.0 m (Nhanh cho diện tích lớn)</option>
+                        <option value="10.0">10.0 m (Khu vực rộng)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Hệ Số Nở Rời Đất (Swell Factor):</label>
+                    <input type="number" step="0.05" id="cutFillSwell" value="1.00" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 font-mono outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2 mt-2">
+                <button onclick="app.executeCutFillCalculation()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white py-2.5 rounded-xl text-xs font-bold">Thực Hiện Tính Toán Đào Đắp</button>
+                <button onclick="document.getElementById('cutFillModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SETTINGS & 1-POINT CALIBRATION -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-white flex items-center gap-2 text-sm">
+                    <i data-lucide="sliders" class="w-5 h-5 text-purple-400"></i> Cài Đặt & Hiệu Chuẩn Mốc Gốc (1-Point)
+                </h3>
+                <button onclick="app.toggleSettingsModal(false)" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 flex flex-col gap-4 overflow-y-auto">
+                <div class="bg-slate-800/60 border border-slate-700/80 p-3 rounded-2xl flex flex-col gap-2.5">
+                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="crosshair" class="w-4 h-4"></i> Hiệu Chuẩn Mốc Gốc Ngoài Thực Địa
+                    </h4>
+                    <p class="text-[11px] text-slate-400">Đứng máy tại mốc có tọa độ VN-2000 thiết kế đã biết, nhập tọa độ gốc và bấm để tự động tính ΔX, ΔY, ΔZ cho toàn bộ dự án.</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-400">X Gốc (Bắc)</span>
+                            <input type="number" step="0.001" id="calibKnownX" placeholder="1234567.8" class="w-full bg-slate-900 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400">Y Gốc (Đông)</span>
+                            <input type="number" step="0.001" id="calibKnownY" placeholder="567890.1" class="w-full bg-slate-900 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400">Z Gốc (Cao độ)</span>
+                            <input type="number" step="0.001" id="calibKnownZ" placeholder="15.500" class="w-full bg-slate-900 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-1">
+                        <button onclick="app.calculateOnePointCalibration()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i> Tính & Áp Dụng Mốc Gốc
+                        </button>
+                        <button onclick="app.resetCalibrationToZero()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 py-2 px-3 rounded-xl text-xs font-medium">
+                            Reset 0
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs text-slate-400 font-medium">Hiệu chuẩn thủ công sai số (ΔX, ΔY, ΔZ mét):</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-500">ΔX (Bắc)</span>
+                            <input type="number" step="0.001" id="calibDx" value="0.000" class="w-full bg-slate-800 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-500">ΔY (Đông)</span>
+                            <input type="number" step="0.001" id="calibDy" value="0.000" class="w-full bg-slate-800 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-500">ΔZ (Cao độ)</span>
+                            <input type="number" step="0.001" id="calibDz" value="0.000" class="w-full bg-slate-800 text-white p-2 rounded-xl text-xs border border-slate-700 font-mono outline-none">
+                        </div>
+                    </div>
+                </div>
+                <button onclick="app.saveCalibration()" class="bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-xl text-xs font-bold">Lưu Tham Số Hiệu Chuẩn</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CAPTURE SURVEY POINT -->
+    <div id="captureModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-3">
+            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="map-pin-plus" class="w-5 h-5 text-emerald-400"></i> Lưu Điểm Đo Khảo Sát
+            </h3>
+            <div class="flex flex-col gap-2 text-xs">
+                <div>
+                    <label class="text-slate-400 font-medium">Tên Điểm:</label>
+                    <input type="text" id="capturePointName" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none font-mono">
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Mã Điểm (Code):</label>
+                    <select id="capturePointCode" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none">
+                        <option value="TOPO">TOPO - Điểm địa hình chung</option>
+                        <option value="Ranh_Dat">Ranh_Dat - Ranh giới đất</option>
+                        <option value="Duong">Duong - Tim/Mép đường</option>
+                        <option value="Muong">Muong - Mương nước</option>
+                        <option value="Cay">Cay - Cây độc lập</option>
+                        <option value="Cot_Dien">Cot_Dien - Cột điện</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-slate-400 font-medium">Tọa độ X (Bắc):</label>
+                        <input type="text" id="capturePointX" readonly class="w-full bg-slate-800/80 text-emerald-400 p-2 rounded-xl border border-slate-700 mt-1 font-mono">
+                    </div>
+                    <div>
+                        <label class="text-slate-400 font-medium">Tọa độ Y (Đông):</label>
+                        <input type="text" id="capturePointY" readonly class="w-full bg-slate-800/80 text-emerald-400 p-2 rounded-xl border border-slate-700 mt-1 font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Cao độ Z (m):</label>
+                    <input type="number" step="0.001" id="capturePointZ" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none font-mono">
+                </div>
+            </div>
+            <div class="flex gap-2 mt-2">
+                <button onclick="app.saveCapturedPoint()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold">Lưu Điểm</button>
+                <button onclick="document.getElementById('captureModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONTOUR SETTINGS -->
+    <div id="contourModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col p-4 gap-3">
+            <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="mountain" class="w-5 h-5 text-purple-400"></i> Nội Suy Đường Đồng Mức Marching Squares
+            </h3>
+            <div class="flex flex-col gap-2 text-xs">
+                <div>
+                    <label class="text-slate-400 font-medium">Khoảng Cao Đều (Contour Interval):</label>
+                    <select id="contourInterval" class="w-full bg-slate-800 text-white p-2.5 rounded-xl border border-slate-700 mt-1 outline-none">
+                        <option value="0.5">0.5 mét (Chi tiết cao)</option>
+                        <option value="1" selected>1.0 mét (Tiêu chuẩn)</option>
+                        <option value="2">2.0 mét</option>
+                        <option value="5">5.0 mét (Địa hình rộng)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-slate-400 font-medium">Nguồn Dữ Liệu Điểm Z:</label>
+                    <div class="bg-slate-800 p-2.5 rounded-xl text-slate-300 mt-1 text-[11px]">
+                        Điểm đo thực địa + Đỉnh file DXF/KML (Tổng số: <span id="contourPointsCount" class="text-emerald-400 font-bold">0</span> điểm)
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-2">
+                <button onclick="app.executeGenerateContours()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white py-2.5 rounded-xl text-xs font-bold">Thực Hiện Marching Squares</button>
+                <button onclick="document.getElementById('contourModal').classList.add('hidden')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl text-xs font-medium">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CORE SCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // INDEXEDDB STORAGE WRAPPER
+        // ==========================================
+        class TopoSurveyDB {
+            constructor() {
+                this.dbName = 'TopoSurveyDB_v60';
+                this.storeName = 'projects';
+                this.db = null;
+            }
+
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(this.dbName, 1);
+                    request.onerror = () => reject(request.error);
+                    request.onsuccess = () => {
+                        this.db = request.result;
+                        resolve(this.db);
+                    };
+                    request.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(this.storeName)) {
+                            db.createObjectStore(this.storeName, { keyPath: 'id' });
+                        }
+                    };
+                });
+            }
+
+            async getAllProjects() {
+                if (!this.db) await this.init();
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(this.storeName, 'readonly');
+                    const store = transaction.objectStore(this.storeName);
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async saveProject(project) {
+                if (!this.db) await this.init();
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(this.storeName, 'readwrite');
+                    const store = transaction.objectStore(this.storeName);
+                    const request = store.put(project);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async deleteProject(id) {
+                if (!this.db) await this.init();
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(this.storeName, 'readwrite');
+                    const store = transaction.objectStore(this.storeName);
+                    const request = store.delete(id);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+        }
+
+        // ==========================================
+        // 34 ĐƠN VỊ HÀNH CHÍNH CẤP TỈNH (L0)
+        // ==========================================
+        const VN2000_34_PROVINCES = [
+            { id: 'HN', name: '1. TP. Hà Nội (L0: 105°00\')', centralMeridian: 105.0 },
+            { id: 'HCM_BD_BRVT', name: '2. TP. Hồ Chí Minh - Bình Dương - BRVT (L0: 105°45\')', centralMeridian: 105.75 },
+            { id: 'HP_HD', name: '3. TP. Hải Phòng - Hải Dương (L0: 105°45\')', centralMeridian: 105.75 },
+            { id: 'DN_QNAM', name: '4. TP. Đà Nẵng - Quảng Nam (L0: 107°45\')', centralMeridian: 107.75 },
+            { id: 'CT_ST_HG', name: '5. TP. Cần Thơ - Sóc Trăng - Hậu Giang (L0: 105°30\')', centralMeridian: 105.5 },
+            { id: 'HUE', name: '6. TP. Huế (L0: 107°00\')', centralMeridian: 107.0 },
+            { id: 'CB', name: '7. Cao Bằng (L0: 105°45\')', centralMeridian: 105.75 },
+            { id: 'LS', name: '8. Lạng Sơn (L0: 107°15\')', centralMeridian: 107.25 },
+            { id: 'QN', name: '9. Quảng Ninh (L0: 107°45\')', centralMeridian: 107.75 },
+            { id: 'BN_BG_N', name: '10a. Bắc Ninh - Bắc Giang (Khu vực Bắc Ninh L0: 105°30\')', centralMeridian: 105.5 },
+            { id: 'BN_BG_G', name: '10b. Bắc Ninh - Bắc Giang (Khu vực Bắc Giang L0: 107°00\')', centralMeridian: 107.0 },
+            { id: 'TN_BK', name: '11. Thái Nguyên - Bắc Kạn (L0: 106°30\')', centralMeridian: 106.5 },
+            { id: 'TQ_HG_T', name: '12a. Tuyên Quang - Hà Giang (Khu vực Tuyên Quang L0: 106°00\')', centralMeridian: 106.0 },
+            { id: 'TQ_HG_H', name: '12b. Tuyên Quang - Hà Giang (Khu vực Hà Giang L0: 105°00\')', centralMeridian: 105.0 },
+            { id: 'LC_YB', name: '13. Lào Cai - Yên Bái (L0: 104°15\')', centralMeridian: 104.25 },
+            { id: 'PT_VP', name: '14. Phú Thọ - Vĩnh Phúc (L0: 105°15\')', centralMeridian: 105.25 },
+            { id: 'TB_ND', name: '15. Thái Bình - Nam Định (L0: 106°00\')', centralMeridian: 106.0 },
+            { id: 'NB_HA', name: '16. Ninh Bình - Hà Nam (L0: 105°45\')', centralMeridian: 105.75 },
+            { id: 'TH', name: '17. Thanh Hóa (L0: 105°00\')', centralMeridian: 105.0 },
+            { id: 'NA', name: '18. Nghệ An (L0: 105°00\')', centralMeridian: 105.0 },
+            { id: 'HT', name: '19. Hà Tĩnh (L0: 105°45\')', centralMeridian: 105.75 },
+            { id: 'QB_QT', name: '20. Quảng Bình - Quảng Trị (L0: 106°30\')', centralMeridian: 106.5 },
+            { id: 'QNG_KT_QNG', name: '21a. Quảng Ngãi - Kon Tum (Khu vực Quảng Ngãi L0: 108°30\')', centralMeridian: 108.5 },
+            { id: 'QNG_KT_KT', name: '21b. Quảng Ngãi - Kon Tum (Khu vực Kon Tum L0: 107°30\')', centralMeridian: 107.5 },
+            { id: 'GL_BD_GL', name: '22a. Gia Lai - Bình Định (Khu vực Gia Lai L0: 108°00\')', centralMeridian: 108.0 },
+            { id: 'GL_BD_BD', name: '22b. Gia Lai - Bình Định (Khu vực Bình Định L0: 109°00\')', centralMeridian: 109.0 },
+            { id: 'DL_PY_DL', name: '23a. Đắk Lắk - Phú Yên (Khu vực Đắk Lắk L0: 108°00\')', centralMeridian: 108.0 },
+            { id: 'DL_PY_PY', name: '23b. Đắk Lắk - Phú Yên (Khu vực Phú Yên L0: 109°00\')', centralMeridian: 109.0 },
+            { id: 'KH_LD', name: '24. Khánh Hòa - Lâm Đồng (L0: 108°15\')', centralMeridian: 108.25 },
+            { id: 'NTC_DNO', name: '25. Ninh Thuận - Đắk Nông (L0: 107°45\')', centralMeridian: 107.75 },
+            { id: 'BTH_LCN', name: '26. Bình Thuận - Long An (L0: 107°45\')', centralMeridian: 107.75 },
+            { id: 'TN_BP', name: '27. Tây Ninh - Bình Phước (L0: 106°30\')', centralMeridian: 106.5 },
+            { id: 'AG_TG', name: '28. An Giang - Tiền Giang (L0: 105°00\')', centralMeridian: 105.0 },
+            { id: 'VT_BL', name: '29. Vĩnh Long - Bạc Liêu (L0: 105°30\')', centralMeridian: 105.5 },
+            { id: 'TV_ST', name: '30. Trà Vinh - Sóc Trăng (L0: 106°00\')', centralMeridian: 106.0 },
+            { id: 'BL_CM', name: '31. Bạc Liêu - Cà Mau (L0: 104°45\')', centralMeridian: 104.75 },
+            { id: 'DT_LA', name: '32. Đồng Tháp - Long An (L0: 105°45\')', centralMeridian: 105.75 },
+            { id: 'KG_HGI', name: '33. Kiên Giang - Hậu Giang (L0: 105°00\')', centralMeridian: 105.0 }
+        ];
+
+        class CoordinateTransformer {
+            constructor(centralMeridian = 107.5) {
+                this.setCentralMeridian(centralMeridian);
+                this.calib = { dx: 0, dy: 0, dz: 0 };
+            }
+
+            setCentralMeridian(l0) {
+                this.l0 = l0;
+                proj4.defs("WGS84", "+proj=longlat +datum=WGS84 +no_defs");
+                proj4.defs("VN2000", `+proj=tmerc +lat_0=0 +lon_0=${l0} +k=0.9999 +x_0=500000 +y_0=0 +ellps=WGS84 +towgs84=-191.90441429,-39.30318279,-111.45032835,0.00928836,-0.01975479,0.00427372,0.252906278 +units=m +no_defs`);
+            }
+
+            setCalibration(calib) {
+                this.calib = calib;
+            }
+
+            wgs84ToVN2000(lat, lon, alt = 0) {
+                try {
+                    const [y, x] = proj4("WGS84", "VN2000", [lon, lat]);
+                    return {
+                        x: x + this.calib.dx,
+                        y: y + this.calib.dy,
+                        elevation: alt + this.calib.dz
+                    };
+                } catch (e) {
+                    return { x: 0, y: 0, elevation: alt };
+                }
+            }
+
+            vn2000ToWGS84(x, y, alt = 0) {
+                try {
+                    const cx = x - this.calib.dx;
+                    const cy = y - this.calib.dy;
+                    const [lon, lat] = proj4("VN2000", "WGS84", [cy, cx]);
+                    return {
+                        latitude: lat,
+                        longitude: lon,
+                        elevation: alt - this.calib.dz
+                    };
+                } catch (e) {
+                    return { latitude: 10.0, longitude: 106.0, elevation: alt };
+                }
+            }
+        }
+
+        class TopoSurveyApp {
+            constructor() {
+                this.db = new TopoSurveyDB();
+                this.transformer = new CoordinateTransformer(107.5);
+                this.map = null;
+                this.baseLayers = {};
+                this.mapMarkers = [];
+                this.activeTool = null;
+                this.toolLayerGroup = null;
+                this.currentCoords = { lat: 14.0583, lon: 108.2772, alt: 0, accuracy: 999, sat: 0, fixType: 'Chờ tín hiệu GPS / RTK...' };
+                this.gpsSource = 'internal';
+                this.isRTKMode = false;
+                this.gpsMarker = null;
+                this.gpsAccuracyCircle = null;
+                this.offlineGridLayer = null;
+                this.serialReader = null;
+
+                this.projects = [];
+                this.currentProjectId = localStorage.getItem('topo_active_proj_id') || 'proj_default';
+                this.currentProject = null;
+
+                this.pendingImportFile = null;
+                this.pendingImportName = '';
+                this.captureMode = 'gps';
+                this.averagingInterval = null;
+                this.averagingSamples = [];
+                this.cutFillBoundary = null;
+            }
+
+            async init() {
+                await this.loadProjectsFromDB();
+                this.initMap();
+                this.populateProvinces();
+                this.loadProjectsList();
+                this.updateProjectHeader();
+
+                const prov = VN2000_34_PROVINCES.find(p => p.id === this.currentProject.province) || VN2000_34_PROVINCES[23];
+                this.transformer.setCentralMeridian(prov.centralMeridian);
+                if (this.currentProject.calib) {
+                    this.transformer.setCalibration(this.currentProject.calib);
+                    document.getElementById('calibDx').value = this.currentProject.calib.dx || 0;
+                    document.getElementById('calibDy').value = this.currentProject.calib.dy || 0;
+                    document.getElementById('calibDz').value = this.currentProject.calib.dz || 0;
+                }
+
+                this.renderPointsTable();
+                this.renderLayersList();
+                this.startGPSWatch();
+
+                if (window.lucide) lucide.createIcons();
+            }
+
+            async loadProjectsFromDB() {
+                try {
+                    this.projects = await this.db.getAllProjects();
+                    if (!this.projects || this.projects.length === 0) {
+                        const defaultProj = {
+                            id: 'proj_default',
+                            name: 'Khảo Sát Mặc Định',
+                            province: 'QNG_KT_KT',
+                            calib: { dx: 0, dy: 0, dz: 0 },
+                            points: [],
+                            layers: [],
+                            contours: []
+                        };
+                        await this.db.saveProject(defaultProj);
+                        this.projects = [defaultProj];
+                    }
+                    this.currentProject = this.projects.find(p => p.id === this.currentProjectId) || this.projects[0];
+                    this.currentProjectId = this.currentProject.id;
+                } catch (err) {
+                    console.error("IndexedDB load error:", err);
+                    this.projects = [{
+                        id: 'proj_default', name: 'Khảo Sát Mặc Định', province: 'QNG_KT_KT', calib: { dx: 0, dy: 0, dz: 0 }, points: [], layers: [], contours: []
+                    }];
+                    this.currentProject = this.projects[0];
+                }
+            }
+
+            async saveProjects() {
+                if (this.currentProject) {
+                    await this.db.saveProject(this.currentProject);
+                    localStorage.setItem('topo_active_proj_id', this.currentProjectId);
+                }
+            }
+
+            getAllElevationPoints() {
+                const pts = [];
+                if (this.currentProject && this.currentProject.points) {
+                    this.currentProject.points.forEach(p => {
+                        const z = p.elevation !== undefined ? p.elevation : (p.z !== undefined ? p.z : NaN);
+                        if (!isNaN(z) && z !== 0 && p.x !== undefined && p.y !== undefined) {
+                            pts.push({
+                                x: p.x,
+                                y: p.y,
+                                elevation: z,
+                                name: p.name || 'PT',
+                                latitude: p.latitude !== undefined ? p.latitude : 14.0583,
+                                longitude: p.longitude !== undefined ? p.longitude : 108.2772
+                            });
+                        }
+                    });
+                }
+                if (this.currentProject && this.currentProject.layers) {
+                    this.currentProject.layers.forEach(l => {
+                        if (l.elements) {
+                            l.elements.forEach(el => {
+                                if (el.elevation !== undefined && !isNaN(el.elevation) && el.elevation !== 0 && el.x !== undefined && el.y !== undefined) {
+                                    pts.push({
+                                        x: el.x,
+                                        y: el.y,
+                                        elevation: el.elevation,
+                                        name: el.name || 'DXF_PT',
+                                        latitude: el.lat !== undefined ? el.lat : 14.0583,
+                                        longitude: el.lon !== undefined ? el.lon : 108.2772
+                                    });
+                                }
+                                if (el.coords) {
+                                    el.coords.forEach(c => {
+                                        const z = c.z !== undefined ? c.z : (c.elevation !== undefined ? c.elevation : (c.alt !== undefined ? c.alt : NaN));
+                                        if (!isNaN(z) && z !== 0 && c.x !== undefined && c.y !== undefined) {
+                                            pts.push({
+                                                x: c.x,
+                                                y: c.y,
+                                                elevation: z,
+                                                name: 'LAYER_PT',
+                                                latitude: c.lat !== undefined ? c.lat : 14.0583,
+                                                longitude: c.lon !== undefined ? c.lon : 108.2772
+                                            });
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+                return pts;
+            }
+
+            async generateDemoPoints() {
+                const centerLat = this.currentCoords.accuracy < 500 ? this.currentCoords.lat : 14.0583;
+                const centerLon = this.currentCoords.accuracy < 500 ? this.currentCoords.lon : 108.2772;
+                const centerVn = this.transformer.wgs84ToVN2000(centerLat, centerLon, 10);
+
+                const demoPts = [];
+                const codes = ['TOPO', 'Duong', 'Ranh_Dat', 'Muong', 'Cay'];
+                let count = 0;
+
+                for (let i = -5; i <= 4; i++) {
+                    for (let j = -5; j <= 4; j++) {
+                        count++;
+                        const x = centerVn.x + i * 15;
+                        const y = centerVn.y + j * 15;
+                        const z = parseFloat((12.0 + Math.sin(i * 0.4) * 4.0 + Math.cos(j * 0.4) * 3.5 + (Math.random() * 0.5 - 0.25)).toFixed(3));
+                        const wgs = this.transformer.vn2000ToWGS84(x, y, z);
+
+                        demoPts.push({
+                            id: `demo_${Date.now()}_${count}`,
+                            name: `DEMO_${count}`,
+                            code: codes[count % codes.length],
+                            x: parseFloat(x.toFixed(3)),
+                            y: parseFloat(y.toFixed(3)),
+                            elevation: z,
+                            latitude: wgs.latitude,
+                            longitude: wgs.longitude,
+                            timestamp: new Date().toLocaleTimeString('vi-VN')
+                        });
+                    }
+                }
+
+                this.currentProject.points.push(...demoPts);
+                await this.saveProjects();
+                this.renderPointsTable();
+                this.redrawMapEverything();
+                alert(`Đã tạo thành công ${demoPts.length} điểm địa hình mẫu! Bạn có thể thử nghiệm Vẽ Đồng Mức hoặc Tính Đào Đắp ngay.`);
+                this.toggleProjectModal(false);
+            }
+
+            initMap() {
+                this.map = L.map('map', { zoomControl: false, preferCanvas: true }).setView([14.0583, 108.2772], 7);
+                L.control.zoom({ position: 'bottomright' }).addTo(this.map);
+
+                const googleSat = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google Satellite' });
+                const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google Hybrid' });
+                const googleTerrain = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google Terrain' });
+                const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: 'OpenTopoMap' });
+                const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' });
+                const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri Topo' });
+                const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OSM' });
+
+                this.baseLayers = { googleSat, googleHybrid, googleTerrain, openTopo, esriSatellite: esriSat, esriTopo, osm };
+                googleSat.addTo(this.map);
+
+                setTimeout(() => this.map.invalidateSize(), 300);
+
+                this.map.on('moveend', () => {
+                    const sel = document.getElementById('basemapSelect');
+                    if (sel && sel.value === 'offlineGrid') {
+                        this.renderOfflineGrid();
+                    }
+                });
+
+                this.map.on('click', (e) => {
+                    if (this.activeTool) {
+                        this.handleToolMapClick(e);
+                    } else if (this.captureMode === 'mapClick') {
+                        this.openCaptureModalAt(e.latlng.lat, e.latlng.lng);
+                    } else {
+                        this.identifyMapClick(e);
+                    }
+                });
+            }
+
+            async identifyMapClick(e) {
+                const lat = e.latlng.lat;
+                const lon = e.latlng.lng;
+                const vn = this.transformer.wgs84ToVN2000(lat, lon, 0);
+
+                // Yêu cầu 4: Hiển thị Popup ngay lập tức (không đợi API hay tính toán)
+                const popupContent = document.createElement('div');
+                popupContent.className = 'p-2 text-xs font-mono flex flex-col gap-1.5 min-w-[230px]';
+                popupContent.innerHTML = `
+                    <p class="font-bold text-emerald-400 border-b border-slate-700 pb-1 flex items-center justify-between">
+                        <span>TRA CỨU TỌA ĐỘ & CAO ĐỘ</span>
+                        <span class="text-[10px] text-slate-400">VN-2000</span>
+                    </p>
+                    <div><b>X (Bắc):</b> <span class="text-white font-bold">${vn.x.toFixed(3)} m</span></div>
+                    <div><b>Y (Đông):</b> <span class="text-white font-bold">${vn.y.toFixed(3)} m</span></div>
+                    <div id="identifyZContainer" class="flex items-center gap-1">
+                        <b>Cao độ Z_tn:</b> <span class="text-amber-400 font-bold animate-pulse">Đang tra cứu cao độ Z...</span>
+                    </div>
+                    <div id="identifySourceDesc" class="text-[10px] text-slate-400">Đang khởi tạo nguồn dữ liệu...</div>
+                    <div class="text-[10px] text-slate-400 border-t border-slate-700 pt-1">Lat: ${lat.toFixed(6)}° | Lon: ${lon.toFixed(6)}°</div>
+                    <div id="identifyActionArea" class="mt-1">
+                        <button disabled class="w-full bg-slate-700 text-slate-400 py-1.5 px-2 rounded-lg text-xs font-bold text-center cursor-not-allowed">
+                            Đang tải dữ liệu...
+                        </button>
+                    </div>
+                `;
+
+                L.popup().setLatLng([lat, lon]).setContent(popupContent).openOn(this.map);
+
+                const updateSuccess = (zVal, sourceText) => {
+                    const zContainer = popupContent.querySelector('#identifyZContainer');
+                    const sourceEl = popupContent.querySelector('#identifySourceDesc');
+                    const actionEl = popupContent.querySelector('#identifyActionArea');
+                    if (zContainer) zContainer.innerHTML = `<b>Cao độ Z_tn:</b> <span class="text-amber-400 font-bold">${zVal.toFixed(3)} m</span>`;
+                    if (sourceEl) sourceEl.textContent = sourceText;
+                    if (actionEl) {
+                        actionEl.innerHTML = `
+                            <button onclick="app.saveIdentifiedPoint(${vn.x}, ${vn.y}, ${zVal}, ${lat}, ${lon})" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-1.5 px-2 rounded-lg text-xs font-bold shadow text-center">
+                                Lưu Thành Điểm Đo
+                            </button>
+                        `;
+                    }
+                };
+
+                const updateOffline = (errMsg) => {
+                    const zContainer = popupContent.querySelector('#identifyZContainer');
+                    const sourceEl = popupContent.querySelector('#identifySourceDesc');
+                    const actionEl = popupContent.querySelector('#identifyActionArea');
+                    if (zContainer) {
+                        zContainer.innerHTML = `
+                            <b>Cao độ Z:</b>
+                            <input type="number" id="manualZInput" step="0.001" value="0.000" class="bg-slate-800 border border-amber-500/50 text-amber-400 font-bold px-2 py-0.5 rounded text-xs w-24 outline-none focus:border-amber-400">
+                            <span class="text-slate-400">m</span>
+                        `;
+                    }
+                    if (sourceEl) sourceEl.innerHTML = `<span class="text-rose-400 font-semibold">${errMsg || 'Chưa có dữ liệu cao độ (Offline/File 2D)'}</span>`;
+                    if (actionEl) {
+                        actionEl.innerHTML = `
+                            <button onclick="app.saveIdentifiedPointManual(${vn.x}, ${vn.y}, ${lat}, ${lon})" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-1.5 px-2 rounded-lg text-xs font-bold shadow text-center">
+                                Lưu Thành Điểm Đo
+                            </button>
+                        `;
+                    }
+                };
+
+                // Yêu cầu 1: Nội suy IDW từ điểm dự án (chỉ dùng điểm có z !== 0)
+                const ptsWithZ = this.getAllElevationPoints();
+                if (ptsWithZ.length >= 3) {
+                    let topSum = 0, botSum = 0;
+                    const sorted = [...ptsWithZ].sort((a, b) => {
+                        const da = Math.pow(a.x - vn.x, 2) + Math.pow(a.y - vn.y, 2);
+                        const db = Math.pow(b.x - vn.x, 2) + Math.pow(b.y - vn.y, 2);
+                        return da - db;
+                    });
+                    const nearest = sorted.slice(0, 8);
+                    nearest.forEach(pt => {
+                        const d2 = Math.pow(pt.x - vn.x, 2) + Math.pow(pt.y - vn.y, 2);
+                        if (d2 < 1e-4) { topSum = pt.elevation; botSum = 1; }
+                        else { const w = 1 / d2; topSum += pt.elevation * w; botSum += w; }
+                    });
+                    const zTn = topSum / botSum;
+                    updateSuccess(zTn, `Nội suy IDW từ ${nearest.length} điểm dự án`);
+                    return;
+                }
+
+                // Yêu cầu 2: API Open-Meteo Elevation (Hỗ trợ CORS 100% cho file:///)
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 2500);
+                    const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`, { signal: controller.signal });
+                    clearTimeout(timeoutId);
+                    if (!res.ok) throw new Error("HTTP " + res.status);
+                    const data = await res.json();
+                    if (data && Array.isArray(data.elevation) && data.elevation[0] !== undefined) {
+                        const zTn = parseFloat(data.elevation[0]);
+                        updateSuccess(zTn, 'Mô hình số độ cao DEM SRTM 30m (Open-Meteo API)');
+                        return;
+                    }
+                    throw new Error("Invalid Open-Meteo format");
+                } catch (err1) {
+                    // Dự phòng Nguồn 2: API Open-Elevation
+                    try {
+                        const controller2 = new AbortController();
+                        const timeoutId2 = setTimeout(() => controller2.abort(), 2000);
+                        const res2 = await fetch(`https://api.open-elevation.com/api/v1/lookup?locations=${lat},${lon}`, { signal: controller2.signal });
+                        clearTimeout(timeoutId2);
+                        if (!res2.ok) throw new Error("HTTP " + res2.status);
+                        const data2 = await res2.json();
+                        if (data2 && data2.results && data2.results[0] && data2.results[0].elevation !== undefined) {
+                            const zTn = parseFloat(data2.results[0].elevation);
+                            updateSuccess(zTn, 'Mô hình số độ cao DEM (Open-Elevation API)');
+                            return;
+                        }
+                        throw new Error("Invalid format");
+                    } catch (err2) {
+                        // Dự phòng khi mất mạng hoặc không có điểm đo Z: Hiện ô nhập tay Z
+                        updateOffline('Chưa có dữ liệu cao độ (Offline/File 2D)');
+                    }
+                }
+            }
+
+            saveIdentifiedPointManual(x, y, lat, lon) {
+                const input = document.getElementById('manualZInput');
+                const zVal = input ? (parseFloat(input.value) || 0) : 0;
+                this.saveIdentifiedPoint(x, y, zVal, lat, lon);
+            }
+
+            async saveIdentifiedPoint(x, y, z, lat, lon) {
+                const ptName = `ID_${this.currentProject.points.length + 1}`;
+                const newPt = {
+                    id: `id_pt_${Date.now()}`,
+                    name: ptName,
+                    code: 'TRA_CUU',
+                    x: parseFloat(x.toFixed(3)),
+                    y: parseFloat(y.toFixed(3)),
+                    elevation: parseFloat(z.toFixed(3)),
+                    latitude: lat,
+                    longitude: lon,
+                    timestamp: new Date().toLocaleTimeString('vi-VN')
+                };
+                this.currentProject.points.push(newPt);
+                await this.saveProjects();
+                this.renderPointsTable();
+                this.addMarkerToMap(newPt);
+                alert(`Đã lưu điểm ${ptName} vào danh sách điểm đo thành công!`);
+                this.map.closePopup();
+            }
+
+            changeBasemap(val) {
+                Object.values(this.baseLayers).forEach(l => {
+                    if (this.map.hasLayer(l)) this.map.removeLayer(l);
+                });
+                if (this.offlineGridLayer && this.map.hasLayer(this.offlineGridLayer)) {
+                    this.map.removeLayer(this.offlineGridLayer);
+                }
+
+                if (val === 'offlineGrid') {
+                    this.renderOfflineGrid();
+                } else if (this.baseLayers[val]) {
+                    this.baseLayers[val].addTo(this.map);
+                }
+            }
+
+            renderOfflineGrid() {
+                if (this.offlineGridLayer) {
+                    this.map.removeLayer(this.offlineGridLayer);
+                }
+                this.offlineGridLayer = L.layerGroup();
+                const center = this.map.getCenter();
+                const zoom = this.map.getZoom();
+                const vnCenter = this.transformer.wgs84ToVN2000(center.lat, center.lng);
+
+                let step = 500;
+                if (zoom >= 16) step = 100;
+                else if (zoom <= 12) step = 2000;
+
+                const range = 5000;
+
+                for (let x = Math.floor((vnCenter.x - range) / step) * step; x <= vnCenter.x + range; x += step) {
+                    for (let y = Math.floor((vnCenter.y - range) / step) * step; y <= vnCenter.y + range; y += step) {
+                        const wgs1 = this.transformer.vn2000ToWGS84(x, y);
+                        const wgs2 = this.transformer.vn2000ToWGS84(x + step, y);
+                        const wgs3 = this.transformer.vn2000ToWGS84(x, y + step);
+
+                        L.polyline([[wgs1.latitude, wgs1.longitude], [wgs2.latitude, wgs2.longitude]], { color: '#334155', weight: 1, dashArray: '4,4' }).addTo(this.offlineGridLayer);
+                        L.polyline([[wgs1.latitude, wgs1.longitude], [wgs3.latitude, wgs3.longitude]], { color: '#334155', weight: 1, dashArray: '4,4' }).addTo(this.offlineGridLayer);
+
+                        if (x % (step * 2) === 0 && y % (step * 2) === 0) {
+                            L.marker([wgs1.latitude, wgs1.longitude], {
+                                icon: L.divIcon({ className: 'contour-label', html: `X:${x}<br>Y:${y}` })
+                            }).addTo(this.offlineGridLayer);
+                        }
+                    }
+                }
+                this.offlineGridLayer.addTo(this.map);
+            }
+
+            toggleToolbar(type) {
+                const tl = document.getElementById('tlToolbarContent');
+                const tr = document.getElementById('trToolbarContent');
+                if (type === 'tl') {
+                    tl.classList.toggle('hidden');
+                    tr.classList.add('hidden');
+                } else {
+                    tr.classList.toggle('hidden');
+                    tl.classList.add('hidden');
+                }
+            }
+
+            switchTab(tab) {
+                const btnP = document.getElementById('tabBtnPoints');
+                const btnT = document.getElementById('tabBtnTools');
+                const conP = document.getElementById('tabContentPoints');
+                const conT = document.getElementById('tabContentTools');
+
+                if (tab === 'points') {
+                    btnP.className = 'py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition';
+                    btnT.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white';
+                    conP.classList.remove('hidden');
+                    conT.classList.add('hidden');
+                    this.renderPointsTable();
+                } else {
+                    btnT.className = 'py-3 text-xs font-bold text-purple-400 border-b-2 border-purple-500 flex items-center justify-center gap-1.5 transition';
+                    btnP.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white';
+                    conT.classList.remove('hidden');
+                    conP.classList.add('hidden');
+                }
+            }
+
+            populateProvinces() {
+                const sel = document.getElementById('projectProvinceSelect');
+                if (!sel) return;
+                sel.innerHTML = '';
+                VN2000_34_PROVINCES.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = p.name;
+                    if (p.id === this.currentProject.province) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            }
+
+            toggleProjectModal(show) {
+                document.getElementById('projectModal').classList.toggle('hidden', !show);
+                if (show) this.loadProjectsList();
+            }
+
+            toggleLayerModal(show) {
+                document.getElementById('layerModal').classList.toggle('hidden', !show);
+                if (show) this.renderLayersList();
+            }
+
+            toggleSettingsModal(show) {
+                document.getElementById('settingsModal').classList.toggle('hidden', !show);
+            }
+
+            toggleGpsConnectionModal(show) {
+                document.getElementById('gpsConnectionModal').classList.toggle('hidden', !show);
+            }
+
+            loadProjectsList() {
+                const con = document.getElementById('projectListContainer');
+                if (!con) return;
+                con.innerHTML = '';
+                this.projects.forEach(p => {
+                    const active = p.id === this.currentProjectId;
+                    const div = document.createElement('div');
+                    div.className = `p-3 rounded-xl border flex items-center justify-between cursor-pointer transition ${active ? 'bg-emerald-950/40 border-emerald-500/50 text-white' : 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'}`;
+                    div.innerHTML = `
+                        <div onclick="app.switchProject('${p.id}')" class="flex-1">
+                            <p class="font-bold text-xs">${p.name}</p>
+                            <p class="text-[10px] text-slate-400">${p.points.length} điểm đo | Tỉnh: ${p.province}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${!active ? `<button onclick="event.stopPropagation(); app.deleteProject('${p.id}')" class="text-rose-400 hover:text-rose-300 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-emerald-400 text-[10px] font-bold">Đang mở</span>'}
+                        </div>
+                    `;
+                    con.appendChild(div);
+                });
+                if (window.lucide) lucide.createIcons();
+            }
+
+            async createNewProject() {
+                const input = document.getElementById('newProjectNameInput');
+                const name = input.value.trim();
+                if (!name) {
+                    alert('Vui lòng nhập tên dự án!');
+                    return;
+                }
+                const newProj = {
+                    id: `proj_${Date.now()}`,
+                    name: name,
+                    province: 'QNG_KT_KT',
+                    calib: { dx: 0, dy: 0, dz: 0 },
+                    points: [],
+                    layers: [],
+                    contours: []
+                };
+                await this.db.saveProject(newProj);
+                this.projects.push(newProj);
+                await this.switchProject(newProj.id);
+                input.value = '';
+                this.toggleProjectModal(false);
+            }
+
+            async switchProject(id) {
+                const p = this.projects.find(proj => proj.id === id);
+                if (!p) return;
+                this.currentProjectId = id;
+                this.currentProject = p;
+                localStorage.setItem('topo_active_proj_id', id);
+
+                const prov = VN2000_34_PROVINCES.find(pr => pr.id === p.province) || VN2000_34_PROVINCES[23];
+                this.transformer.setCentralMeridian(prov.centralMeridian);
+                if (p.calib) {
+                    this.transformer.setCalibration(p.calib);
+                    document.getElementById('calibDx').value = p.calib.dx || 0;
+                    document.getElementById('calibDy').value = p.calib.dy || 0;
+                    document.getElementById('calibDz').value = p.calib.dz || 0;
+                }
+
+                this.updateProjectHeader();
+                this.populateProvinces();
+                this.loadProjectsList();
+                this.renderPointsTable();
+                this.renderLayersList();
+                this.redrawMapEverything();
+                this.toggleProjectModal(false);
+            }
+
+            async deleteProject(id) {
+                if (this.projects.length <= 1) {
+                    alert('Không thể xóa dự án duy nhất!');
+                    return;
+                }
+                if (confirm('Bạn có chắc chắn muốn xóa dự án này?')) {
+                    await this.db.deleteProject(id);
+                    this.projects = this.projects.filter(proj => proj.id !== id);
+                    await this.switchProject(this.projects[0].id);
+                }
+            }
+
+            changeProjectProvince(provId) {
+                const prov = VN2000_34_PROVINCES.find(p => p.id === provId);
+                if (!prov) return;
+                this.currentProject.province = provId;
+                this.transformer.setCentralMeridian(prov.centralMeridian);
+                this.saveProjects();
+                this.updateProjectHeader();
+                alert(`Đã đổi hệ quy chiếu sang: ${prov.name}`);
+            }
+
+            updateProjectHeader() {
+                const prov = VN2000_34_PROVINCES.find(p => p.id === this.currentProject.province) || VN2000_34_PROVINCES[23];
+                document.getElementById('activeProjectNameHeader').textContent = this.currentProject.name;
+                document.getElementById('activeProvinceHeader').textContent = prov.name;
+            }
+
+            // ==========================================
+            // GPS / GNSS RTK ACTIVE CONNECTION MODES
+            // ==========================================
+            async connectGpsMode(mode) {
+                this.gpsSource = mode;
+                const statusBadgeText = document.getElementById('gpsStatusText');
+                const modalStatus = document.getElementById('modalGpsStatus');
+                const modalFix = document.getElementById('modalFixQuality');
+
+                if (mode === 'internal') {
+                    modalStatus.textContent = 'Đang kết nối GPS Nội Bộ / Mock Location';
+                    modalFix.textContent = 'Đang chờ FIX...';
+                    statusBadgeText.textContent = 'CHỜ TÍN HIỆU GPS...';
+                    alert('Đã kích hoạt GPS Nội Bộ. Đang chờ thiết bị lấy vị trí chính xác.');
+                } else if (mode === 'serial') {
+                    try {
+                        if (!('serial' in navigator)) {
+                            alert('Trình duyệt không hỗ trợ Web Serial API.');
+                            return;
+                        }
+                        const port = await navigator.serial.requestPort();
+                        await port.open({ baudRate: 9600 });
+                        this.serialReader = port.readable.getReader();
+                        modalStatus.textContent = 'Đã kết nối Máy Thu GNSS RTK qua Serial NMEA';
+                        statusBadgeText.textContent = 'RTK HARDWARE | NMEA Stream';
+                        alert('Kết nối thành công với thiết bị GNSS RTK!');
+                        this.readNmeaStream();
+                    } catch (err) {
+                        alert('Không thể kết nối cổng Serial: ' + err.message);
+                    }
+                } else if (mode === 'sim') {
+                    modalStatus.textContent = 'Đang ở chế độ Mô phỏng Văn Phòng';
+                    modalFix.textContent = 'Simulation Mode';
+                    statusBadgeText.textContent = 'MÔ PHỎNG VĂN PHÒNG';
+                    alert('Đã chuyển sang chế độ mô phỏng.');
+                }
+                this.toggleGpsConnectionModal(false);
+            }
+
+            async readNmeaStream() {
+                while (this.serialReader && this.gpsSource === 'serial') {
+                    try {
+                        const { value, done } = await this.serialReader.read();
+                        if (done) break;
+                        const text = new TextDecoder().decode(value);
+                        this.parseNmeaSentences(text);
+                    } catch (e) {
+                        break;
+                    }
+                }
+            }
+
+            parseNmeaSentences(data) {
+                const lines = data.split('\n');
+                lines.forEach(line => {
+                    if (line.includes('GGA')) {
+                        const parts = line.split(',');
+                        if (parts.length >= 10) {
+                            const rawLat = parts[2];
+                            const latHem = parts[3];
+                            const rawLon = parts[4];
+                            const lonHem = parts[5];
+                            const fixQual = parseInt(parts[6]) || 0;
+                            const satCount = parseInt(parts[7]) || 0;
+                            const alt = parseFloat(parts[9]) || 0;
+
+                            if (rawLat && rawLon) {
+                                const latDeg = parseFloat(rawLat.substring(0, 2));
+                                const latMin = parseFloat(rawLat.substring(2));
+                                let lat = latDeg + (latMin / 60.0);
+                                if (latHem === 'S') lat = -lat;
+
+                                const lonDeg = parseFloat(rawLon.substring(0, 3));
+                                const lonMin = parseFloat(rawLon.substring(3));
+                                let lon = lonDeg + (lonMin / 60.0);
+                                if (lonHem === 'W') lon = -lon;
+
+                                const acc = fixQual === 4 ? 0.008 : (fixQual === 5 ? 0.05 : 2.5);
+                                this.currentCoords = { lat, lon, alt, accuracy: acc, sat: satCount, fixType: fixQual === 4 ? 'RTK Fixed' : 'RTK Float' };
+                                this.isRTKMode = (acc <= 0.15 || fixQual === 4);
+
+                                if (this.gpsMarker) {
+                                    this.gpsMarker.setLatLng([lat, lon]);
+                                    this.gpsAccuracyCircle.setLatLng([lat, lon]);
+                                    this.gpsAccuracyCircle.setRadius(acc);
+                                }
+
+                                const badge = document.getElementById('gpsStatusBadge');
+                                const badgeText = document.getElementById('gpsStatusText');
+                                const dot = document.getElementById('gpsDot');
+                                if (this.isRTKMode) {
+                                    badge.className = 'bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                                    badgeText.className = 'font-mono text-[11px] text-emerald-300 font-bold';
+                                    badgeText.textContent = `RTK FIXED | Sat: ${satCount} | ±${acc}m`;
+                                } else {
+                                    badge.className = 'bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                    dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                                    badgeText.className = 'font-mono text-[11px] text-amber-300 font-bold';
+                                    badgeText.textContent = `GPS FLOAT | Sat: ${satCount} | ±${acc}m`;
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // ==========================================
+            // TIMEMARK CAMERA & WATERMARK
+            // ==========================================
+            triggerTimemarkCamera() {
+                document.getElementById('timemarkCameraInput').click();
+            }
+
+            handleTimemarkPhotoCaptured(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = async () => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+
+                        let w = img.width;
+                        let h = img.height;
+                        const maxW = 1280;
+                        if (w > maxW) {
+                            h = Math.round((h * maxW) / w);
+                            w = maxW;
+                        }
+
+                        canvas.width = w;
+                        canvas.height = h;
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        const boxH = Math.round(h * 0.22);
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                        ctx.fillRect(0, h - boxH, w, boxH);
+
+                        ctx.strokeStyle = '#10b981';
+                        ctx.lineWidth = 4;
+                        ctx.strokeRect(0, h - boxH, w, boxH);
+
+                        const vn = this.transformer.wgs84ToVN2000(this.currentCoords.lat, this.currentCoords.lon, this.currentCoords.alt);
+                        const prov = VN2000_34_PROVINCES.find(p => p.id === this.currentProject.province) || VN2000_34_PROVINCES[23];
+                        const nowStr = new Date().toLocaleString('vi-VN');
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = `bold ${Math.max(16, Math.round(w * 0.025))}px monospace`;
+                        let lineY = h - boxH + Math.round(boxH * 0.25);
+                        const lineStep = Math.round(boxH * 0.22);
+
+                        ctx.fillText(`DỰ ÁN: ${this.currentProject.name} | TỈNH: ${prov.name}`, 20, lineY);
+                        lineY += lineStep;
+                        ctx.fillText(`VN-2000: X = ${vn.x.toFixed(3)} m | Y = ${vn.y.toFixed(3)} m | Z = ${vn.elevation.toFixed(3)} m`, 20, lineY);
+                        lineY += lineStep;
+                        ctx.fillText(`WGS-84: Lat = ${this.currentCoords.lat.toFixed(6)}° | Lon = ${this.currentCoords.lon.toFixed(6)}°`, 20, lineY);
+                        lineY += lineStep;
+                        ctx.fillText(`ĐỘ CHÍNH XÁC: ±${this.currentCoords.accuracy.toFixed(3)}m (${this.currentCoords.fixType || 'RTK'}) | THỜI GIAN: ${nowStr}`, 20, lineY);
+
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+                        const photoPt = {
+                            id: `photo_${Date.now()}`,
+                            name: `TIMEMARK_${this.currentProject.points.length + 1}`,
+                            code: 'PHOTO',
+                            x: parseFloat(vn.x.toFixed(3)),
+                            y: parseFloat(vn.y.toFixed(3)),
+                            elevation: parseFloat(vn.elevation.toFixed(3)),
+                            latitude: this.currentCoords.lat,
+                            longitude: this.currentCoords.lon,
+                            timestamp: nowStr,
+                            photoUrl: dataUrl
+                        };
+
+                        this.currentProject.points.push(photoPt);
+                        await this.saveProjects();
+                        this.renderPointsTable();
+                        this.addMarkerToMap(photoPt);
+                        alert('Đã chụp ảnh Timemark và lưu trữ an toàn vào IndexedDB!');
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            }
+
+            // ==========================================
+            // GPS WATCH
+            // ==========================================
+            startGPSWatch() {
+                if ('geolocation' in navigator) {
+                    let firstFix = true;
+                    navigator.geolocation.watchPosition(
+                        (pos) => {
+                            if (this.gpsSource === 'serial') return;
+
+                            const lat = pos.coords.latitude;
+                            const lon = pos.coords.longitude;
+                            const alt = pos.coords.altitude || 10.0;
+                            const acc = pos.coords.accuracy || 3.0;
+
+                            this.currentCoords = { lat, lon, alt, accuracy: acc, sat: 24, fixType: acc <= 0.15 ? 'RTK Fixed' : 'GPS Mobile' };
+                            this.isRTKMode = acc <= 0.15;
+
+                            if (!this.gpsMarker) {
+                                this.gpsMarker = L.circleMarker([lat, lon], {
+                                    radius: 8,
+                                    color: '#3b82f6',
+                                    fill: true,
+                                    fillColor: '#60a5fa',
+                                    fillOpacity: 1,
+                                    weight: 3
+                                }).addTo(this.map).bindPopup('Vị trí GPS hiện tại');
+
+                                this.gpsAccuracyCircle = L.circle([lat, lon], {
+                                    radius: acc,
+                                    color: '#3b82f6',
+                                    fillColor: '#3b82f6',
+                                    fillOpacity: 0.15,
+                                    weight: 1
+                                }).addTo(this.map);
+                            } else {
+                                this.gpsMarker.setLatLng([lat, lon]);
+                                this.gpsAccuracyCircle.setLatLng([lat, lon]);
+                                this.gpsAccuracyCircle.setRadius(acc);
+                            }
+
+                            if (firstFix) {
+                                this.map.setView([lat, lon], 18);
+                                firstFix = false;
+                            }
+
+                            const badge = document.getElementById('gpsStatusBadge');
+                            const badgeText = document.getElementById('gpsStatusText');
+                            const dot = document.getElementById('gpsDot');
+                            if (this.isRTKMode) {
+                                badge.className = 'bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                                badgeText.className = 'font-mono text-[11px] text-emerald-300 font-bold';
+                                badgeText.textContent = `RTK FIXED | Sat: 24 | ±${acc.toFixed(3)}m`;
+                            } else {
+                                badge.className = 'bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                                badgeText.className = 'font-mono text-[11px] text-amber-300 font-bold';
+                                badgeText.textContent = `GPS MOBILE | ±${acc.toFixed(1)}m`;
+                            }
+
+                            document.getElementById('hudGpsMode').textContent = this.isRTKMode ? 'RTK Fixed' : 'GPS Mobile';
+                            document.getElementById('hudLat').textContent = lat.toFixed(6) + '°';
+                            document.getElementById('hudLon').textContent = lon.toFixed(6) + '°';
+                            document.getElementById('hudAlt').textContent = alt.toFixed(2) + ' m';
+                            document.getElementById('hudAcc').textContent = `±${acc.toFixed(2)} m`;
+                        },
+                        (err) => {
+                            console.warn('GPS Error:', err.message);
+                        },
+                        { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+                    );
+                }
+            }
+
+            centerToGPS() {
+                if (this.currentCoords && this.currentCoords.accuracy < 500) {
+                    this.map.setView([this.currentCoords.lat, this.currentCoords.lon], 18);
+                } else {
+                    alert('Chưa có tín hiệu GPS thực tế!');
+                }
+            }
+
+            openCaptureModeModal() {
+                document.getElementById('captureModeModal').classList.remove('hidden');
+            }
+
+            startCaptureGPS() {
+                document.getElementById('captureModeModal').classList.add('hidden');
+                if (this.currentCoords.accuracy > 500) {
+                    alert('Chưa nhận được tín hiệu định vị GPS/RTK thực tế. Vui lòng kiểm tra kết nối!');
+                    return;
+                }
+                if (this.isRTKMode) {
+                    const vn = this.transformer.wgs84ToVN2000(this.currentCoords.lat, this.currentCoords.lon, this.currentCoords.alt);
+                    document.getElementById('capturePointName').value = `PT_${this.currentProject.points.length + 1}`;
+                    document.getElementById('capturePointX').value = vn.x.toFixed(3);
+                    document.getElementById('capturePointY').value = vn.y.toFixed(3);
+                    document.getElementById('capturePointZ').value = vn.elevation.toFixed(3);
+                    document.getElementById('captureModal').classList.remove('hidden');
+                } else {
+                    this.startEpochAveraging();
+                }
+            }
+
+            startCaptureMapClick() {
+                document.getElementById('captureModeModal').classList.add('hidden');
+                this.captureMode = 'mapClick';
+                alert('Đã bật chế độ chấm điểm trên bản đồ. Vui lòng chạm vào vị trí cần lưu điểm trên màn hình bản đồ.');
+            }
+
+            startEpochAveraging() {
+                this.averagingSamples = [];
+                let secondsLeft = 10;
+                document.getElementById('avgTimer').textContent = `${secondsLeft}s`;
+                document.getElementById('avgSamplesCount').textContent = '0';
+                document.getElementById('avgAccVal').textContent = `±${this.currentCoords.accuracy.toFixed(1)}m`;
+                document.getElementById('averagingModal').classList.remove('hidden');
+
+                this.averagingInterval = setInterval(() => {
+                    this.averagingSamples.push({ ...this.currentCoords });
+                    document.getElementById('avgSamplesCount').textContent = this.averagingSamples.length;
+                    document.getElementById('avgAccVal').textContent = `±${this.currentCoords.accuracy.toFixed(1)}m`;
+
+                    secondsLeft--;
+                    document.getElementById('avgTimer').textContent = `${secondsLeft}s`;
+
+                    if (secondsLeft <= 0) {
+                        this.stopAveragingAndCapture();
+                    }
+                }, 1000);
+            }
+
+            stopAveragingAndCapture() {
+                if (this.averagingInterval) {
+                    clearInterval(this.averagingInterval);
+                    this.averagingInterval = null;
+                }
+                document.getElementById('averagingModal').classList.add('hidden');
+
+                if (this.averagingSamples.length === 0) {
+                    this.averagingSamples.push({ ...this.currentCoords });
+                }
+
+                let sumLat = 0, sumLon = 0, sumAlt = 0, sumWeight = 0;
+                this.averagingSamples.forEach(s => {
+                    const w = 1.0 / Math.max(s.accuracy, 0.01);
+                    sumLat += s.lat * w;
+                    sumLon += s.lon * w;
+                    sumAlt += s.alt * w;
+                    sumWeight += w;
+                });
+
+                const avgLat = sumLat / sumWeight;
+                const avgLon = sumLon / sumWeight;
+                const avgAlt = sumAlt / sumWeight;
+
+                const vn = this.transformer.wgs84ToVN2000(avgLat, avgLon, avgAlt);
+                document.getElementById('capturePointName').value = `PT_${this.currentProject.points.length + 1}`;
+                document.getElementById('capturePointX').value = vn.x.toFixed(3);
+                document.getElementById('capturePointY').value = vn.y.toFixed(3);
+                document.getElementById('capturePointZ').value = vn.elevation.toFixed(3);
+                document.getElementById('captureModal').classList.remove('hidden');
+            }
+
+            cancelAveraging() {
+                if (this.averagingInterval) {
+                    clearInterval(this.averagingInterval);
+                    this.averagingInterval = null;
+                }
+                document.getElementById('averagingModal').classList.add('hidden');
+            }
+
+            async calculateOnePointCalibration() {
+                const knownX = parseFloat(document.getElementById('calibKnownX').value);
+                const knownY = parseFloat(document.getElementById('calibKnownY').value);
+                const knownZ = parseFloat(document.getElementById('calibKnownZ').value);
+
+                if (isNaN(knownX) || isNaN(knownY) || isNaN(knownZ)) {
+                    alert('Vui lòng nhập đầy đủ tọa độ X, Y, Z của mốc gốc đã biết!');
+                    return;
+                }
+                if (this.currentCoords.accuracy > 500) {
+                    alert('Chưa có tín hiệu GPS thực tế để hiệu chuẩn!');
+                    return;
+                }
+
+                this.transformer.setCalibration({ dx: 0, dy: 0, dz: 0 });
+                const rawVn = this.transformer.wgs84ToVN2000(this.currentCoords.lat, this.currentCoords.lon, this.currentCoords.alt);
+
+                const dX = knownX - rawVn.x;
+                const dY = knownY - rawVn.y;
+                const dZ = knownZ - rawVn.elevation;
+
+                document.getElementById('calibDx').value = dX.toFixed(3);
+                document.getElementById('calibDy').value = dY.toFixed(3);
+                document.getElementById('calibDz').value = dZ.toFixed(3);
+
+                this.currentProject.calib = { dx: dX, dy: dY, dz: dZ };
+                this.transformer.setCalibration(this.currentProject.calib);
+                await this.saveProjects();
+
+                alert(`Hiệu chuẩn mốc gốc thành công!\nΔX = ${dX.toFixed(3)}m\nΔY = ${dY.toFixed(3)}m\nΔZ = ${dZ.toFixed(3)}m`);
+                this.toggleSettingsModal(false);
+            }
+
+            async resetCalibrationToZero() {
+                document.getElementById('calibKnownX').value = '';
+                document.getElementById('calibKnownY').value = '';
+                document.getElementById('calibKnownZ').value = '';
+                document.getElementById('calibDx').value = '0.000';
+                document.getElementById('calibDy').value = '0.000';
+                document.getElementById('calibDz').value = '0.000';
+                this.currentProject.calib = { dx: 0, dy: 0, dz: 0 };
+                this.transformer.setCalibration({ dx: 0, dy: 0, dz: 0 });
+                await this.saveProjects();
+                alert('Đã reset tham số hiệu chuẩn về 0.');
+            }
+
+            openCaptureModalAt(lat, lon) {
+                const vn = this.transformer.wgs84ToVN2000(lat, lon, this.currentCoords.alt);
+                document.getElementById('capturePointName').value = `PT_${this.currentProject.points.length + 1}`;
+                document.getElementById('capturePointX').value = vn.x.toFixed(3);
+                document.getElementById('capturePointY').value = vn.y.toFixed(3);
+                document.getElementById('capturePointZ').value = vn.elevation.toFixed(3);
+                this.selectedMapClickLatLon = { lat, lon };
+                document.getElementById('captureModal').classList.remove('hidden');
+            }
+
+            async saveCapturedPoint() {
+                const name = document.getElementById('capturePointName').value.trim();
+                const code = document.getElementById('capturePointCode').value;
+                const x = parseFloat(document.getElementById('capturePointX').value);
+                const y = parseFloat(document.getElementById('capturePointY').value);
+                const elevation = parseFloat(document.getElementById('capturePointZ').value) || 0;
+
+                let lat = this.currentCoords.lat;
+                let lon = this.currentCoords.lon;
+                if (this.selectedMapClickLatLon) {
+                    lat = this.selectedMapClickLatLon.lat;
+                    lon = this.selectedMapClickLatLon.lon || this.selectedMapClickLatLon.lng;
+                    this.selectedMapClickLatLon = null;
+                }
+
+                const newPt = {
+                    id: `pt_${Date.now()}`,
+                    name,
+                    code,
+                    x: parseFloat(x.toFixed(3)),
+                    y: parseFloat(y.toFixed(3)),
+                    elevation: parseFloat(elevation.toFixed(3)),
+                    latitude: lat,
+                    longitude: lon,
+                    timestamp: new Date().toLocaleTimeString('vi-VN')
+                };
+
+                this.currentProject.points.push(newPt);
+                await this.saveProjects();
+                this.renderPointsTable();
+                this.addMarkerToMap(newPt);
+
+                this.captureMode = 'gps';
+                document.getElementById('captureModal').classList.add('hidden');
+            }
+
+            addMarkerToMap(pt) {
+                let popupContent = `<b>${pt.name}</b> (${pt.code})<br>X: ${pt.x.toFixed(3)}<br>Y: ${pt.y.toFixed(3)}<br>Z: ${pt.elevation.toFixed(3)}m`;
+                if (pt.photoUrl) {
+                    popupContent += `<br><img src="${pt.photoUrl}" class="w-48 h-32 object-cover rounded mt-2 cursor-pointer" onclick="window.open('${pt.photoUrl}')"/>`;
+                }
+
+                const m = L.circleMarker([pt.latitude, pt.longitude], {
+                    radius: pt.photoUrl ? 9 : 7,
+                    color: pt.photoUrl ? '#a855f7' : '#10b981',
+                    fill: true,
+                    fillColor: pt.photoUrl ? '#9333ea' : '#059669',
+                    fillOpacity: 1,
+                    weight: 2
+                }).addTo(this.map).bindPopup(popupContent);
+
+                m.bindTooltip(`${pt.name} (${pt.elevation.toFixed(2)}m)`, {
+                    permanent: false,
+                    direction: 'right',
+                    className: 'bg-slate-900 text-emerald-300 border border-slate-700 px-1.5 py-0.5 rounded text-[10px] font-mono shadow'
+                });
+
+                this.mapMarkers.push(m);
+            }
+
+            redrawMapEverything() {
+                this.mapMarkers.forEach(m => this.map.removeLayer(m));
+                this.mapMarkers = [];
+                // Render points (cap to 500 markers max on map for smooth performance)
+                const renderLimit = Math.min(this.currentProject.points.length, 500);
+                for (let i = 0; i < renderLimit; i++) {
+                    this.addMarkerToMap(this.currentProject.points[i]);
+                }
+                this.renderLayersOnMap();
+            }
+
+            renderLayersOnMap() {
+                if (this.projectLayerGroups) {
+                    Object.values(this.projectLayerGroups).forEach(lg => this.map.removeLayer(lg));
+                }
+                this.projectLayerGroups = {};
+
+                if (this.currentProject.layers) {
+                    this.currentProject.layers.forEach(l => {
+                        const lg = L.layerGroup();
+                        if (l.elements) {
+                            l.elements.forEach(el => {
+                                if (el.type === 'polyline' || el.type === 'polygon') {
+                                    const latLngs = el.coords.map(c => [c.lat, c.lon]);
+                                    // Yêu cầu 3: Gắn sự kiện click dừng lan truyền để bấm trúng đường/đa giác vẫn tra cứu được cao độ
+                                    const layer = el.type === 'polygon'
+                                        ? L.polygon(latLngs, { color: '#10b981', weight: 1.5, fillColor: '#10b981', fillOpacity: 0.15, interactive: true })
+                                        : L.polyline(latLngs, { color: '#38bdf8', weight: 1.5, interactive: true });
+
+                                    layer.on('click', (e) => {
+                                        if (e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
+                                        if (this.activeTool) {
+                                            this.handleToolMapClick(e);
+                                        } else if (this.captureMode === 'mapClick') {
+                                            this.openCaptureModalAt(e.latlng.lat, e.latlng.lng);
+                                        } else {
+                                            this.identifyMapClick(e);
+                                        }
+                                    });
+                                    layer.addTo(lg);
+                                }
+                            });
+                        }
+                        if (l.visible !== false) {
+                            lg.addTo(this.map);
+                        }
+                        this.projectLayerGroups[l.id] = lg;
+                    });
+                }
+            }
+
+            renderPointsTable() {
+                const con = document.getElementById('pointsListContainer');
+                const notice = document.getElementById('pointsListNotice');
+                const totalPts = this.currentProject.points.length;
+                document.getElementById('pointCountBadge').textContent = totalPts;
+                if (!con) return;
+                con.innerHTML = '';
+
+                if (totalPts === 0) {
+                    notice.classList.add('hidden');
+                    con.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Chưa có điểm đo nào trong dự án.</p>`;
+                    return;
+                }
+
+                // Pagination / Capping at 100 points
+                const displayLimit = 100;
+                const pointsToRender = this.currentProject.points.slice(0, displayLimit);
+
+                if (totalPts > displayLimit) {
+                    notice.textContent = `Đang hiển thị ${displayLimit} / Tổng số ${totalPts} điểm (dùng ô tìm kiếm để lọc).`;
+                    notice.classList.remove('hidden');
+                } else {
+                    notice.classList.add('hidden');
+                }
+
+                pointsToRender.forEach((pt, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-xl flex items-center justify-between text-xs';
+                    div.innerHTML = `
+                        <div>
+                            <p class="font-bold text-white flex items-center gap-1.5">${idx + 1}. ${pt.name} <span class="bg-emerald-500/20 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded">${pt.code}</span></p>
+                            <p class="text-[10px] text-slate-400 font-mono mt-0.5">X: ${pt.x.toFixed(3)} | Y: ${pt.y.toFixed(3)} | Z: ${pt.elevation.toFixed(3)}m</p>
+                            ${pt.photoUrl ? `<a href="${pt.photoUrl}" download="Timemark_${pt.name}.jpg" class="text-purple-400 hover:underline text-[10px] flex items-center gap-1 mt-1"><i data-lucide="camera" class="w-3 h-3"></i> Tải Ảnh Timemark</a>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="app.zoomToPoint(${pt.latitude}, ${pt.longitude})" class="text-cyan-400 hover:text-cyan-300 p-1.5 bg-slate-700 rounded-lg"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="app.deletePoint('${pt.id}')" class="text-rose-400 hover:text-rose-300 p-1.5 bg-slate-700 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    `;
+                    con.appendChild(div);
+                });
+            }
+
+            zoomToPoint(lat, lon) {
+                this.map.setView([lat, lon], 19);
+            }
+
+            async deletePoint(id) {
+                this.currentProject.points = this.currentProject.points.filter(p => p.id !== id);
+                await this.saveProjects();
+                this.renderPointsTable();
+                this.redrawMapEverything();
+            }
+
+            filterPoints(keyword) {
+                const kw = keyword.toLowerCase();
+                const filtered = this.currentProject.points.filter(pt => pt.name.toLowerCase().includes(kw) || pt.code.toLowerCase().includes(kw));
+                const con = document.getElementById('pointsListContainer');
+                const notice = document.getElementById('pointsListNotice');
+                if (!con) return;
+                con.innerHTML = '';
+
+                if (filtered.length === 0) {
+                    notice.classList.add('hidden');
+                    con.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Không tìm thấy điểm phù hợp.</p>`;
+                    return;
+                }
+
+                const limit = 100;
+                const slice = filtered.slice(0, limit);
+                if (filtered.length > limit) {
+                    notice.textContent = `Hiển thị ${limit} / ${filtered.length} điểm khớp từ khóa.`;
+                    notice.classList.remove('hidden');
+                } else {
+                    notice.classList.add('hidden');
+                }
+
+                slice.forEach((pt, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-slate-800/80 border border-slate-700/60 p-2.5 rounded-xl flex items-center justify-between text-xs';
+                    div.innerHTML = `
+                        <div>
+                            <p class="font-bold text-white flex items-center gap-1.5">${idx + 1}. ${pt.name} <span class="bg-emerald-500/20 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded">${pt.code}</span></p>
+                            <p class="text-[10px] text-slate-400 font-mono mt-0.5">X: ${pt.x.toFixed(3)} | Y: ${pt.y.toFixed(3)} | Z: ${pt.elevation.toFixed(3)}m</p>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="app.zoomToPoint(${pt.latitude}, ${pt.longitude})" class="text-cyan-400 hover:text-cyan-300 p-1.5 bg-slate-700 rounded-lg"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="app.deletePoint('${pt.id}')" class="text-rose-400 hover:text-rose-300 p-1.5 bg-slate-700 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    `;
+                    con.appendChild(div);
+                });
+            }
+
+            // ==========================================
+            // ASYNC NON-BLOCKING FILE IMPORT (KML/KMZ/DXF/CSV)
+            // ==========================================
+            handleFileSelected(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                this.pendingImportFile = file;
+                this.pendingImportName = file.name.toLowerCase();
+
+                if (this.pendingImportName.endsWith('.dwg')) {
+                    alert('Cảnh báo: Tệp DWG nhị phân không hỗ trợ trực tiếp trên trình duyệt di động. Vui lòng xuất sang DXF từ AutoCAD.');
+                    return;
+                }
+
+                const isKmlOrKmz = this.pendingImportName.endsWith('.kml') || this.pendingImportName.endsWith('.kmz');
+                const radios = document.querySelectorAll('input[name="importCoordSys"]');
+                radios.forEach(r => {
+                    if (isKmlOrKmz && r.value === 'wgs84') r.checked = true;
+                    else if (!isKmlOrKmz && r.value === 'vn2000') r.checked = true;
+                });
+
+                document.getElementById('importCoordModal').classList.remove('hidden');
+            }
+
+            async confirmFileImport() {
+                document.getElementById('importCoordModal').classList.add('hidden');
+                const coordSys = document.querySelector('input[name="importCoordSys"]:checked').value;
+                const file = this.pendingImportFile;
+                if (!file) return;
+
+                // Show loading alert or banner
+                alert('Hệ thống đang nạp và xử lý tệp (chống treo trình duyệt). Vui lòng đợi trong giây lát...');
+
+                try {
+                    let countPoints = 0;
+                    let countLines = 0;
+                    let countPolygons = 0;
+                    const boundsPoints = [];
+                    const layerElements = [];
+                    const name = this.pendingImportName;
+
+                    if (name.endsWith('.kmz') || name.endsWith('.kml')) {
+                        let kmlText = '';
+                        if (name.endsWith('.kmz')) {
+                            const zip = new JSZip();
+                            const zipContent = await zip.loadAsync(file);
+                            for (const fn of Object.keys(zipContent.files)) {
+                                if (fn.toLowerCase().endsWith('.kml')) {
+                                    kmlText = await zipContent.files[fn].async('text');
+                                    break;
+                                }
+                            }
+                        } else {
+                            kmlText = await file.text();
+                        }
+
+                        const parser = new DOMParser();
+                        const xml = parser.parseFromString(kmlText, 'text/xml');
+
+                        const getElementsByAnyNS = (parent, tagName) => {
+                            let els = parent.getElementsByTagNameNS('*', tagName);
+                            if (!els || els.length === 0) {
+                                els = parent.getElementsByTagName(tagName);
+                            }
+                            return els;
+                        };
+
+                        const pms = getElementsByAnyNS(xml, 'Placemark');
+                        for (let i = 0; i < pms.length; i++) {
+                            if (i % 200 === 0) await new Promise(r => setTimeout(r, 0)); // Async yielding
+
+                            const pm = pms[i];
+                            const nameEl = getElementsByAnyNS(pm, 'name')[0];
+                            const pmName = nameEl ? nameEl.textContent.trim() : `KML_${i}`;
+
+                            // 1. Point -> points array
+                            const pts = getElementsByAnyNS(pm, 'Point');
+                            for (let p = 0; p < pts.length; p++) {
+                                const coordEl = getElementsByAnyNS(pts[p], 'coordinates')[0];
+                                const coordText = coordEl ? coordEl.textContent.trim() : '';
+                                if (coordText) {
+                                    const parts = coordText.split(',');
+                                    if (parts.length >= 2) {
+                                        const lon = parseFloat(parts[0]);
+                                        const lat = parseFloat(parts[1]);
+                                        const alt = parts[2] ? parseFloat(parts[2]) : 0;
+                                        if (!isNaN(lat) && !isNaN(lon)) {
+                                            const vn = this.transformer.wgs84ToVN2000(lat, lon, alt);
+                                            this.currentProject.points.push({
+                                                id: `kml_pt_${Date.now()}_${i}_${p}`,
+                                                name: pmName,
+                                                code: 'KML_PT',
+                                                x: parseFloat(vn.x.toFixed(3)),
+                                                y: parseFloat(vn.y.toFixed(3)),
+                                                elevation: parseFloat(vn.elevation.toFixed(3)),
+                                                latitude: lat,
+                                                longitude: lon,
+                                                timestamp: new Date().toLocaleTimeString('vi-VN')
+                                            });
+                                            boundsPoints.push([lat, lon]);
+                                            countPoints++;
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 2. LineString -> layerElements only (NOT in points to avoid freezing)
+                            const lss = getElementsByAnyNS(pm, 'LineString');
+                            for (let l = 0; l < lss.length; l++) {
+                                const coordEl = getElementsByAnyNS(lss[l], 'coordinates')[0];
+                                const coordText = coordEl ? coordEl.textContent.trim() : '';
+                                if (coordText) {
+                                    const rawPairs = coordText.split(/\s+/);
+                                    const latLngs = [];
+                                    const coordsList = [];
+                                    rawPairs.forEach(pair => {
+                                        const parts = pair.split(',');
+                                        if (parts.length >= 2) {
+                                            const lon = parseFloat(parts[0]);
+                                            const lat = parseFloat(parts[1]);
+                                            if (!isNaN(lat) && !isNaN(lon)) {
+                                                latLngs.push([lat, lon]);
+                                                coordsList.push({ lat, lon });
+                                                boundsPoints.push([lat, lon]);
+                                            }
+                                        }
+                                    });
+                                    if (latLngs.length >= 2) {
+                                        layerElements.push({ type: 'polyline', coords: coordsList });
+                                        countLines++;
+                                    }
+                                }
+                            }
+
+                            // 3. Polygon -> layerElements only
+                            const polys = getElementsByAnyNS(pm, 'Polygon');
+                            for (let g = 0; g < polys.length; g++) {
+                                const rings = getElementsByAnyNS(polys[g], 'LinearRing');
+                                const targetRing = rings.length > 0 ? rings[0] : polys[g];
+                                const coordEl = getElementsByAnyNS(targetRing, 'coordinates')[0];
+                                const coordText = coordEl ? coordEl.textContent.trim() : '';
+                                if (coordText) {
+                                    const rawPairs = coordText.split(/\s+/);
+                                    const latLngs = [];
+                                    const coordsList = [];
+                                    rawPairs.forEach(pair => {
+                                        const parts = pair.split(',');
+                                        if (parts.length >= 2) {
+                                            const lon = parseFloat(parts[0]);
+                                            const lat = parseFloat(parts[1]);
+                                            if (!isNaN(lat) && !isNaN(lon)) {
+                                                latLngs.push([lat, lon]);
+                                                coordsList.push({ lat, lon });
+                                                boundsPoints.push([lat, lon]);
+                                            }
+                                        }
+                                    });
+                                    if (latLngs.length >= 3) {
+                                        layerElements.push({ type: 'polygon', coords: coordsList });
+                                        countPolygons++;
+                                    }
+                                }
+                            }
+                        }
+                    } else if (name.endsWith('.csv') || name.endsWith('.txt')) {
+                        const text = await file.text();
+                        const lines = text.split(/\r?\n/);
+                        for (let idx = 0; idx < lines.length; idx++) {
+                            if (idx % 500 === 0) await new Promise(r => setTimeout(r, 0));
+                            const line = lines[idx];
+                            if (!line.trim()) continue;
+                            const lLow = line.toLowerCase();
+                            if (idx === 0 && (lLow.includes('stt') || lLow.includes('name') || lLow.includes('tên') || lLow.includes('x'))) continue;
+                            const parts = line.split(/[,;\t]/).map(s => s.trim());
+                            if (parts.length >= 4) {
+                                let pName = parts[1] || `PT_${idx}`;
+                                let v1 = parseFloat(parts[2]);
+                                let v2 = parseFloat(parts[3]);
+                                let v3 = parseFloat(parts[4]) || 0;
+                                let pCode = parts[5] || 'TOPO';
+
+                                if (isNaN(v1) || isNaN(v2)) {
+                                    pName = parts[0] || `PT_${idx}`;
+                                    v1 = parseFloat(parts[1]);
+                                    v2 = parseFloat(parts[2]);
+                                    v3 = parseFloat(parts[3]) || 0;
+                                    pCode = parts[4] || 'TOPO';
+                                }
+
+                                if (!isNaN(v1) && !isNaN(v2)) {
+                                    let xVal = v1, yVal = v2, zVal = v3;
+                                    let lat = 14.0583, lon = 108.2772;
+                                    if (coordSys === 'vn2000') {
+                                        xVal = v1;
+                                        yVal = v2;
+                                        const wgs = this.transformer.vn2000ToWGS84(xVal, yVal, zVal);
+                                        lat = wgs.latitude; lon = wgs.longitude;
+                                    } else {
+                                        lat = v1; lon = v2;
+                                        const vn = this.transformer.wgs84ToVN2000(lat, lon, zVal);
+                                        xVal = vn.x; yVal = vn.y;
+                                    }
+                                    this.currentProject.points.push({
+                                        id: `csv_${Date.now()}_${idx}`,
+                                        name: pName,
+                                        code: pCode,
+                                        x: parseFloat(xVal.toFixed(3)),
+                                        y: parseFloat(yVal.toFixed(3)),
+                                        elevation: parseFloat(zVal.toFixed(3)),
+                                        latitude: lat,
+                                        longitude: lon,
+                                        timestamp: new Date().toLocaleTimeString('vi-VN')
+                                    });
+                                    boundsPoints.push([lat, lon]);
+                                    countPoints++;
+                                }
+                            }
+                        }
+                    } else if (name.endsWith('.dxf')) {
+                        const text = await file.text();
+                        const entities = this.parseDXF(text);
+                        for (let idx = 0; idx < entities.length; idx++) {
+                            if (idx % 300 === 0) await new Promise(r => setTimeout(r, 0));
+                            const ent = entities[idx];
+                            if (ent.type === 'POINT' || ent.type === 'TEXT' || ent.type === 'MTEXT') {
+                                let xVal = 0, yVal = 0, zVal = ent.z || 0;
+                                ent.coords.forEach(c => {
+                                    if (c.code === 10) yVal = c.val;
+                                    if (c.code === 20) xVal = c.val;
+                                    if (c.code === 30) zVal = c.val;
+                                });
+
+                                let lat = 14.0583, lon = 108.2772;
+                                if (coordSys === 'vn2000') {
+                                    const wgs = this.transformer.vn2000ToWGS84(xVal, yVal, zVal);
+                                    lat = wgs.latitude;
+                                    lon = wgs.longitude;
+                                } else {
+                                    lon = yVal;
+                                    lat = xVal;
+                                    const vn = this.transformer.wgs84ToVN2000(lat, lon, zVal);
+                                    xVal = vn.x;
+                                    yVal = vn.y;
+                                }
+
+                                const newPt = {
+                                    id: `dxf_${Date.now()}_${idx}`,
+                                    name: ent.text || `DXF_${idx}`,
+                                    code: ent.layer || 'DXF',
+                                    x: parseFloat(xVal.toFixed(3)),
+                                    y: parseFloat(yVal.toFixed(3)),
+                                    elevation: parseFloat(zVal.toFixed(3)),
+                                    latitude: lat,
+                                    longitude: lon,
+                                    timestamp: new Date().toLocaleTimeString('vi-VN')
+                                };
+                                this.currentProject.points.push(newPt);
+                                boundsPoints.push([lat, lon]);
+                                countPoints++;
+                            } else if (ent.type === 'LINE') {
+                                let x1 = 0, y1 = 0, z1 = 0, x2 = 0, y2 = 0, z2 = 0;
+                                ent.coords.forEach(c => {
+                                    if (c.code === 10) y1 = c.val;
+                                    if (c.code === 20) x1 = c.val;
+                                    if (c.code === 30) z1 = c.val;
+                                    if (c.code === 11) y2 = c.val;
+                                    if (c.code === 21) x2 = c.val;
+                                    if (c.code === 31) z2 = c.val;
+                                });
+                                const w1 = coordSys === 'vn2000' ? this.transformer.vn2000ToWGS84(x1, y1, z1) : { latitude: x1, longitude: y1 };
+                                const w2 = coordSys === 'vn2000' ? this.transformer.vn2000ToWGS84(x2, y2, z2) : { latitude: x2, longitude: y2 };
+                                layerElements.push({ type: 'polyline', coords: [{ lat: w1.latitude, lon: w1.longitude }, { lat: w2.latitude, lon: w2.longitude }] });
+                                boundsPoints.push([w1.latitude, w1.longitude], [w2.latitude, w2.longitude]);
+                                countLines++;
+                            } else if (ent.type === 'LWPOLYLINE' || ent.type === 'POLYLINE') {
+                                const coordsList = [];
+                                let curX = 0, curY = 0, curZ = ent.z || 0;
+                                ent.coords.forEach(c => {
+                                    if (c.code === 10) curY = c.val;
+                                    if (c.code === 20) curX = c.val;
+                                    if (c.code === 30) {
+                                        curZ = c.val;
+                                        coordsList.push({ x: curX, y: curY, z: curZ });
+                                    }
+                                });
+                                if (coordsList.length === 0 && ent.coords.length > 0) {
+                                    let tmpX = 0, tmpY = 0;
+                                    ent.coords.forEach(c => {
+                                        if (c.code === 10) tmpY = c.val;
+                                        if (c.code === 20) {
+                                            tmpX = c.val;
+                                            coordsList.push({ x: tmpX, y: tmpY, z: curZ });
+                                        }
+                                    });
+                                }
+
+                                const latLngs = [];
+                                coordsList.forEach(pt => {
+                                    const w = coordSys === 'vn2000' ? this.transformer.vn2000ToWGS84(pt.x, pt.y, pt.z) : { latitude: pt.x, longitude: pt.y };
+                                    latLngs.push({ lat: w.latitude, lon: w.longitude });
+                                    boundsPoints.push([w.latitude, w.longitude]);
+                                });
+                                if (latLngs.length >= 2) {
+                                    const isClosed = (ent.flags & 1) === 1;
+                                    layerElements.push({ type: isClosed ? 'polygon' : 'polyline', coords: latLngs });
+                                    if (isClosed) countPolygons++; else countLines++;
+                                }
+                            }
+                        }
+                    }
+
+                    const newLayer = {
+                        id: `layer_${Date.now()}`,
+                        name: file.name,
+                        count: countPoints + countLines + countPolygons,
+                        visible: true,
+                        elements: layerElements
+                    };
+                    if (!this.currentProject.layers) this.currentProject.layers = [];
+                    this.currentProject.layers.push(newLayer);
+
+                    await this.saveProjects();
+                    this.renderPointsTable();
+                    this.redrawMapEverything();
+                    this.renderLayersList();
+
+                    if (boundsPoints.length > 0) {
+                        const bounds = L.latLngBounds(boundsPoints);
+                        this.map.fitBounds(bounds, { padding: [50, 50] });
+                    }
+
+                    alert(`Đã nạp thành công ${file.name} (${countPoints} điểm, ${countLines} đường, ${countPolygons} vùng) vào IndexedDB mượt mà!`);
+                    this.toggleLayerModal(false);
+                } catch (err) {
+                    alert('Lỗi nạp tệp: ' + err.message);
+                }
+            }
+
+            parseDXF(text) {
+                const lines = text.split(/\r?\n/).map(l => l.trim());
+                const entities = [];
+                let currentEntity = null;
+                let i = 0;
+                while (i < lines.length) {
+                    const code = parseInt(lines[i]);
+                    const value = lines[i+1] || '';
+                    if (code === 0) {
+                        if (currentEntity) entities.push(currentEntity);
+                        currentEntity = { type: value.toUpperCase(), layer: '0', coords: [], text: '', z: 0, flags: 0 };
+                    } else if (currentEntity) {
+                        if (code === 8) currentEntity.layer = value;
+                        else if (code === 38 || code === 30) currentEntity.z = parseFloat(value);
+                        else if (code === 70) currentEntity.flags = parseInt(value) || 0;
+                        else if ([10, 20, 30, 11, 21, 31].includes(code)) {
+                            currentEntity.coords.push({ code, val: parseFloat(value) });
+                        } else if (code === 1 || code === 3) {
+                            currentEntity.text = value;
+                        }
+                    }
+                    i += 2;
+                }
+                if (currentEntity) entities.push(currentEntity);
+                return entities;
+            }
+
+            renderLayersList() {
+                const con = document.getElementById('layersListContainer');
+                if (!con) return;
+                con.innerHTML = '';
+                if (!this.currentProject.layers || this.currentProject.layers.length === 0) {
+                    con.innerHTML = `<p class="text-xs text-slate-500">Chưa có layer nào được nạp.</p>`;
+                    return;
+                }
+                this.currentProject.layers.forEach((l) => {
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center justify-between bg-slate-800 p-2.5 rounded-xl text-xs';
+                    div.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" ${l.visible !== false ? 'checked' : ''} onchange="app.toggleLayerVisibility('${l.id}')" class="rounded text-cyan-500">
+                            <span class="font-medium text-white">${l.name} (${l.count} đối tượng)</span>
+                        </div>
+                        <button onclick="app.deleteLayer('${l.id}')" class="text-rose-400 hover:text-rose-300"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    `;
+                    con.appendChild(div);
+                });
+                if (window.lucide) lucide.createIcons();
+            }
+
+            async toggleLayerVisibility(layerId) {
+                const l = this.currentProject.layers.find(ly => ly.id === layerId);
+                if (l) {
+                    l.visible = l.visible === false ? true : false;
+                    await this.saveProjects();
+                    this.renderLayersOnMap();
+                }
+            }
+
+            async deleteLayer(layerId) {
+                this.currentProject.layers = this.currentProject.layers.filter(ly => ly.id !== layerId);
+                await this.saveProjects();
+                this.renderLayersList();
+                this.renderLayersOnMap();
+            }
+
+            async saveCalibration() {
+                const dx = parseFloat(document.getElementById('calibDx').value) || 0;
+                const dy = parseFloat(document.getElementById('calibDy').value) || 0;
+                const dz = parseFloat(document.getElementById('calibDz').value) || 0;
+                this.currentProject.calib = { dx, dy, dz };
+                this.transformer.setCalibration({ dx, dy, dz });
+                await this.saveProjects();
+                alert('Đã cập nhật tham số hiệu chuẩn thành công!');
+                this.toggleSettingsModal(false);
+            }
+
+            // ==========================================
+            // CONTOURING (MARCHING SQUARES & LINE SEGMENTS)
+            // ==========================================
+            async executeGenerateContours() {
+                document.getElementById('contourModal').classList.add('hidden');
+                const interval = parseFloat(document.getElementById('contourInterval').value) || 1.0;
+                let pointsWithZ = this.getAllElevationPoints();
+
+                if (pointsWithZ.length < 3) {
+                    alert('Dự án chưa có điểm đo hoặc file bản vẽ chứa cao độ Z. Vui lòng đo ít nhất 3 điểm, nạp file hoặc bấm "Tạo Dữ Liệu Mẫu Test" trong Quản Lý Dự Án!');
+                    return;
+                }
+
+                if (pointsWithZ.length > 400) {
+                    const step = Math.ceil(pointsWithZ.length / 400);
+                    pointsWithZ = pointsWithZ.filter((_, i) => i % step === 0);
+                }
+
+                if (this.toolLayerGroup) this.map.removeLayer(this.toolLayerGroup);
+                this.toolLayerGroup = L.layerGroup().addTo(this.map);
+
+                const hud = document.getElementById('toolHUD');
+                document.getElementById('hudTitle').textContent = `Đồng Mức Marching Squares (Interval: ${interval}m)`;
+                document.getElementById('hudContent').textContent = `Đang khởi tạo lưới IDW (${pointsWithZ.length} điểm)...`;
+                document.getElementById('hudActions').innerHTML = `<button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs flex-1">Đóng</button>`;
+                hud.classList.remove('hidden');
+
+                await new Promise(r => setTimeout(r, 50));
+
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                pointsWithZ.forEach(p => {
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
+                    if (p.elevation < minZ) minZ = p.elevation;
+                    if (p.elevation > maxZ) maxZ = p.elevation;
+                });
+
+                const gridSize = 50;
+                const stepX = (maxX - minX) / gridSize || 1;
+                const stepY = (maxY - minY) / gridSize || 1;
+                const cols = gridSize + 1;
+                const rows = gridSize + 1;
+                const grid = [];
+
+                for (let r = 0; r < rows; r++) {
+                    const rowArr = [];
+                    const gy = minY + r * stepY;
+                    for (let c = 0; c < cols; c++) {
+                        const gx = minX + c * stepX;
+                        let topSum = 0, botSum = 0;
+                        for (let i = 0; i < pointsWithZ.length; i++) {
+                            const pt = pointsWithZ[i];
+                            const d2 = Math.pow(pt.x - gx, 2) + Math.pow(pt.y - gy, 2);
+                            if (d2 < 1e-4) { topSum = pt.elevation; botSum = 1; break; }
+                            else { const w = 1 / d2; topSum += pt.elevation * w; botSum += w; }
+                        }
+                        rowArr.push(topSum / botSum);
+                    }
+                    grid.push(rowArr);
+                }
+
+                const generatedContours = [];
+                const startZ = Math.ceil(minZ / interval) * interval;
+                const endZ = Math.floor(maxZ / interval) * interval;
+
+                let zLevels = [];
+                for (let z = startZ; z <= endZ; z += interval) zLevels.push(z);
+
+                for (let idx = 0; idx < zLevels.length; idx++) {
+                    const z = zLevels[idx];
+                    const isIndex = (z % (interval * 5) === 0);
+                    const segments = [];
+
+                    for (let r = 0; r < rows - 1; r++) {
+                        for (let c = 0; c < cols - 1; c++) {
+                            const v00 = grid[r][c];
+                            const v10 = grid[r][c+1];
+                            const v11 = grid[r+1][c+1];
+                            const v01 = grid[r+1][c];
+
+                            const x0 = minX + c * stepX;
+                            const y0 = minY + r * stepY;
+
+                            const pts = [];
+                            if ((v00 <= z && v10 > z) || (v00 > z && v10 <= z)) {
+                                const t = (z - v00) / (v10 - v00 || 1);
+                                pts.push({ x: x0 + t * stepX, y: y0 });
+                            }
+                            if ((v10 <= z && v11 > z) || (v10 > z && v11 <= z)) {
+                                const t = (z - v10) / (v11 - v10 || 1);
+                                pts.push({ x: x0 + stepX, y: y0 + t * stepY });
+                            }
+                            if ((v11 <= z && v01 > z) || (v11 > z && v01 <= z)) {
+                                const t = (z - v11) / (v01 - v11 || 1);
+                                pts.push({ x: x0 + (1 - t) * stepX, y: y0 + stepY });
+                            }
+                            if ((v01 <= z && v00 > z) || (v01 > z && v00 <= z)) {
+                                const t = (z - v01) / (v00 - v01 || 1);
+                                pts.push({ x: x0, y: y0 + (1 - t) * stepY });
+                            }
+
+                            if (pts.length >= 2) {
+                                const w1 = this.transformer.vn2000ToWGS84(pts[0].x, pts[0].y);
+                                const w2 = this.transformer.vn2000ToWGS84(pts[1].x, pts[1].y);
+                                segments.push([[w1.latitude, w1.longitude], [w2.latitude, w2.longitude]]);
+                            }
+                        }
+                    }
+
+                    if (segments.length > 0) {
+                        L.polyline(segments, {
+                            color: isIndex ? '#f59e0b' : '#38bdf8',
+                            weight: isIndex ? 2 : 1,
+                            opacity: 0.9
+                        }).addTo(this.toolLayerGroup);
+
+                        const midSeg = segments[Math.floor(segments.length / 2)];
+                        if (midSeg && midSeg[0]) {
+                            L.marker(midSeg[0], {
+                                icon: L.divIcon({ className: 'contour-label', html: `${z}m` })
+                            }).addTo(this.toolLayerGroup);
+                        }
+
+                        generatedContours.push({ z, isIndex, segments, coords: segments.map(s => s[0]) });
+                    }
+                }
+
+                this.currentProject.contours = generatedContours;
+                await this.saveProjects();
+
+                document.getElementById('hudContent').textContent = `Hoàn tất! Đã vẽ ${generatedContours.length} mức đồng mức (Interval: ${interval}m).`;
+            }
+
+            // ==========================================
+            // CUT & FILL (SAN LẤP MẶT BẰNG & POLYGON SELECTOR)
+            // ==========================================
+            populateCutFillPolygonSelect() {
+                const sel = document.getElementById('cutFillPolygonSelect');
+                if (!sel) return;
+                sel.innerHTML = '<option value="">-- Tự khoanh vùng trên bản đồ --</option>';
+                if (this.currentProject && this.currentProject.layers) {
+                    this.currentProject.layers.forEach((l, lIdx) => {
+                        if (l.elements) {
+                            l.elements.forEach((el, eIdx) => {
+                                if (el.type === 'polygon' && el.coords && el.coords.length >= 3) {
+                                    const opt = document.createElement('option');
+                                    opt.value = `${lIdx}_${eIdx}`;
+                                    opt.textContent = `${l.name} - Đa giác #${eIdx + 1} (${el.coords.length} đỉnh)`;
+                                    sel.appendChild(opt);
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+
+            selectPolygonForCutFill(val) {
+                if (!val) {
+                    this.cutFillBoundary = null;
+                    return;
+                }
+                const [lIdx, eIdx] = val.split('_').map(Number);
+                const layer = this.currentProject.layers[lIdx];
+                if (layer && layer.elements[eIdx]) {
+                    const polyEl = layer.elements[eIdx];
+                    this.cutFillBoundary = polyEl.coords.map(c => {
+                        const vn = this.transformer.wgs84ToVN2000(c.lat, c.lon, 0);
+                        return { lat: c.lat, lon: c.lon, x: vn.x, y: vn.y };
+                    });
+                    if (this.toolLayerGroup) this.toolLayerGroup.clearLayers();
+                    this.toolLayerGroup = L.layerGroup().addTo(this.map);
+                    L.polygon(this.cutFillBoundary.map(c => [c.lat, c.lon]), { color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.2 }).addTo(this.toolLayerGroup);
+                    alert(`Đã chọn đa giác ranh giới từ layer "${layer.name}" (${this.cutFillBoundary.length} đỉnh).`);
+                }
+            }
+
+            autoFillAverageHtk() {
+                if (!this.cutFillBoundary || this.cutFillBoundary.length < 3) {
+                    alert('Vui lòng khoanh vùng đa giác ranh giới san lấp trước!');
+                    return;
+                }
+                const pointsWithZ = this.getAllElevationPoints();
+                if (pointsWithZ.length === 0) {
+                    alert('Dự án chưa có điểm đo hoặc file bản vẽ chứa cao độ Z!');
+                    return;
+                }
+                const insidePts = pointsWithZ.filter(p => this.isPointInPolygon({ x: p.x, y: p.y }, this.cutFillBoundary));
+                const targetPts = insidePts.length > 0 ? insidePts : pointsWithZ;
+                const avgZ = targetPts.reduce((acc, p) => acc + p.elevation, 0) / targetPts.length;
+                document.getElementById('cutFillHtkInput').value = avgZ.toFixed(3);
+                alert(`Đã tự động tính và điền H_tk = ${avgZ.toFixed(3)}m (${targetPts.length} điểm được dùng để lấy trung bình).`);
+            }
+
+            isPointInPolygon(pt, poly) {
+                let inside = false;
+                for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                    const xi = poly[i].x, yi = poly[i].y;
+                    const xj = poly[j].x, yj = poly[j].y;
+                    const intersect = ((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi + 1e-9) + xi);
+                    if (intersect) inside = !inside;
+                }
+                return inside;
+            }
+
+            async executeCutFillCalculation() {
+                document.getElementById('cutFillModal').classList.add('hidden');
+                const Htk = parseFloat(document.getElementById('cutFillHtkInput').value);
+                const dGrid = parseFloat(document.getElementById('cutFillGridSize').value) || 2.0;
+                const swell = parseFloat(document.getElementById('cutFillSwell').value) || 1.0;
+
+                if (isNaN(Htk)) {
+                    alert('Vui lòng nhập cao độ thiết kế H_tk hợp lệ!');
+                    return;
+                }
+
+                if (!this.cutFillBoundary || this.cutFillBoundary.length < 3) {
+                    alert('Chưa có ranh giới san lấp! Vui lòng chọn công cụ Tính Khối Lượng Đào Đắp và chấm ít nhất 3 điểm hoặc chọn Polygon có sẵn.');
+                    return;
+                }
+
+                let pointsWithZ = this.getAllElevationPoints();
+                if (pointsWithZ.length < 3) {
+                    alert('Dự án chưa có điểm đo hoặc file bản vẽ chứa cao độ Z!');
+                    return;
+                }
+
+                if (pointsWithZ.length > 400) {
+                    const step = Math.ceil(pointsWithZ.length / 400);
+                    pointsWithZ = pointsWithZ.filter((_, i) => i % step === 0);
+                }
+
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                this.cutFillBoundary.forEach(p => {
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
+                });
+
+                const cols = Math.ceil((maxX - minX) / dGrid);
+                const rows = Math.ceil((maxY - minY) / dGrid);
+
+                if (cols * rows > 2500) {
+                    alert(`Khu vực quá lớn (${cols * rows} ô lưới > 2.500 ô). Vui lòng chọn kích thước ô lưới lớn hơn (5m hoặc 10m) để tiếp tục.`);
+                    document.getElementById('cutFillModal').classList.remove('hidden');
+                    return;
+                }
+
+                if (this.toolLayerGroup) this.map.removeLayer(this.toolLayerGroup);
+                this.toolLayerGroup = L.layerGroup().addTo(this.map);
+
+                const hud = document.getElementById('toolHUD');
+                document.getElementById('hudTitle').textContent = `San Lấp Mặt Bằng (H_tk = ${Htk}m)`;
+                document.getElementById('hudContent').textContent = `Đang tính toán ${cols * rows} ô lưới...`;
+                document.getElementById('hudActions').innerHTML = `<button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs flex-1">Đóng</button>`;
+                hud.classList.remove('hidden');
+
+                await new Promise(r => setTimeout(r, 50));
+
+                L.polygon(this.cutFillBoundary.map(c => [c.lat, c.lon]), { color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.15 }).addTo(this.toolLayerGroup);
+
+                let totalArea = 0;
+                let totalCut = 0;
+                let totalFill = 0;
+                let minNatZ = Infinity, maxNatZ = -Infinity, sumNatZ = 0;
+                let natCount = 0;
+                const gridCellsData = [];
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const cx = minX + (c + 0.5) * dGrid;
+                        const cy = minY + (r + 0.5) * dGrid;
+
+                        if (!this.isPointInPolygon({ x: cx, y: cy }, this.cutFillBoundary)) continue;
+
+                        const x0 = minX + c * dGrid;
+                        const y0 = minY + r * dGrid;
+                        const cellCorners = [
+                            { x: x0, y: y0 },
+                            { x: x0 + dGrid, y: y0 },
+                            { x: x0 + dGrid, y: y0 + dGrid },
+                            { x: x0, y: y0 + dGrid }
+                        ];
+
+                        let cornerZSum = 0;
+                        cellCorners.forEach(corner => {
+                            let topSum = 0, botSum = 0;
+                            for (let i = 0; i < pointsWithZ.length; i++) {
+                                const pt = pointsWithZ[i];
+                                const d2 = Math.pow(pt.x - corner.x, 2) + Math.pow(pt.y - corner.y, 2);
+                                if (d2 < 1e-4) { topSum = pt.elevation; botSum = 1; break; }
+                                else { const w = 1 / d2; topSum += pt.elevation * w; botSum += w; }
+                            }
+                            cornerZSum += (topSum / botSum);
+                        });
+
+                        const Htn = cornerZSum / 4.0;
+                        const cellArea = dGrid * dGrid;
+                        totalArea += cellArea;
+                        sumNatZ += Htn;
+                        natCount++;
+                        if (Htn < minNatZ) minNatZ = Htn;
+                        if (Htn > maxNatZ) maxNatZ = Htn;
+
+                        let cutVol = 0;
+                        let fillVol = 0;
+                        let isCut = false;
+
+                        if (Htn > Htk) {
+                            cutVol = cellArea * (Htn - Htk) * swell;
+                            totalCut += cutVol;
+                            isCut = true;
+                        } else {
+                            fillVol = cellArea * (Htk - Htn);
+                            totalFill += fillVol;
+                        }
+
+                        gridCellsData.push({ cx, cy, Htn, Htk, cutVol, fillVol, isCut });
+
+                        const sw = this.transformer.vn2000ToWGS84(x0, y0);
+                        const ne = this.transformer.vn2000ToWGS84(x0 + dGrid, y0 + dGrid);
+                        L.rectangle([[sw.latitude, sw.longitude], [ne.latitude, ne.longitude]], {
+                            color: isCut ? '#ef4444' : '#3b82f6',
+                            weight: 1,
+                            fillColor: isCut ? '#ef4444' : '#3b82f6',
+                            fillOpacity: 0.35
+                        }).addTo(this.toolLayerGroup);
+                    }
+                }
+
+                const avgNatZ = natCount > 0 ? (sumNatZ / natCount) : Htk;
+                const netBalance = totalCut - totalFill;
+
+                this.currentProject.cutFillReport = {
+                    area: totalArea,
+                    minZ: minNatZ === Infinity ? 0 : minNatZ,
+                    maxZ: maxNatZ === -Infinity ? 0 : maxNatZ,
+                    avgZ: avgNatZ,
+                    totalCut,
+                    totalFill,
+                    netBalance,
+                    gridCells: gridCellsData
+                };
+                await this.saveProjects();
+
+                document.getElementById('hudContent').innerHTML = `
+                    <b>Diện tích:</b> ${totalArea.toFixed(1)} m² (${(totalArea/10000).toFixed(3)} ha)<br>
+                    <b>Cao độ TN (Min/Max/TB):</b> ${minNatZ.toFixed(2)} / ${maxNatZ.toFixed(2)} / ${avgNatZ.toFixed(2)} m<br>
+                    <b>Tổng khối lượng ĐÀO:</b> <span class="text-rose-400 font-bold">${totalCut.toFixed(1)} m³</span><br>
+                    <b>Tổng khối lượng ĐẮP:</b> <span class="text-blue-400 font-bold">${totalFill.toFixed(1)} m³</span><br>
+                    <b>Chênh lệch (Đào - Đắp):</b> ${netBalance >= 0 ? '+' : ''}${netBalance.toFixed(1)} m³
+                `;
+                document.getElementById('hudActions').innerHTML = `
+                    <button onclick="app.exportCutFillCSV()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1">Xuất Báo Cáo CSV</button>
+                    <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs">Đóng</button>
+                `;
+            }
+
+            exportCutFillCSV() {
+                const rep = this.currentProject.cutFillReport;
+                if (!rep || !rep.gridCells) {
+                    alert('Chưa có dữ liệu tính toán đào đắp!');
+                    return;
+                }
+                let csv = '﻿STT,Toa Do X (Bắc),Toa Do Y (Dong),Cao Do Tu Nhien Htn (m),Cao Do Thiet Ke Htk (m),Khoi Luong Dao (m3),Khoi Luong Dap (m3)\n';
+                rep.gridCells.forEach((cell, i) => {
+                    csv += `${i+1},${cell.cx.toFixed(3)},${cell.cy.toFixed(3)},${cell.Htn.toFixed(3)},${cell.Htk.toFixed(3)},${cell.cutVol.toFixed(2)},${cell.fillVol.toFixed(2)}\n`;
+                });
+                csv += `\nTONG DIỆN TÍCH (m2),${rep.area.toFixed(2)}\n`;
+                csv += `TONG KHỐI LƯỢNG ĐÀO (m3),${rep.totalCut.toFixed(2)}\n`;
+                csv += `TONG KHỐI LƯỢNG ĐẮP (m3),${rep.totalFill.toFixed(2)}\n`;
+                csv += `CHENH LECH (DAO - DAP) (m3),${rep.netBalance.toFixed(2)}\n`;
+                this.downloadBlob(csv, 'BaoCao_DaoDap_SanLap.csv', 'text/csv;charset=utf-8;');
+            }
+
+            // ==========================================
+            // EXPORT DATA (CORRECT CONTOUR DXF SEGMENTS)
+            // ==========================================
+            exportData(type) {
+                if (this.currentProject.points.length === 0) {
+                    alert('Không có điểm đo nào để xuất!');
+                    return;
+                }
+                if (type === 'csv') {
+                    let content = '﻿STT,Tên Điểm,X (Bắc),Y (Đông),Cao Độ Z,Mã Điểm,Thời Gian\n';
+                    this.currentProject.points.forEach((p, i) => {
+                        content += `${i + 1},"${p.name}",${p.x.toFixed(4)},${p.y.toFixed(4)},${p.elevation.toFixed(3)},"${p.code}","${p.timestamp}"\n`;
+                    });
+                    this.downloadBlob(content, 'KhaoSat_VN2000.csv', 'text/csv;charset=utf-8;');
+                } else if (type === 'kml') {
+                    let kml = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n<name>KhaoSat_${this.currentProject.name}</name>\n`;
+                    this.currentProject.points.forEach(p => {
+                        kml += `  <Placemark>\n    <name>${p.name}</name>\n    <description>Code: ${p.code} | X: ${p.x.toFixed(3)} | Y: ${p.y.toFixed(3)} | Z: ${p.elevation.toFixed(3)}</description>\n    <Point>\n      <coordinates>${p.longitude},${p.latitude},${p.elevation}</coordinates>\n    </Point>\n  </Placemark>\n`;
+                    });
+                    kml += `</Document>\n</kml>`;
+                    this.downloadBlob(kml, 'KhaoSat_GoogleEarth.kml', 'application/vnd.google-earth.kml+xml');
+                } else if (type === 'dxf') {
+                    let dxf = `0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n4\n`;
+                    dxf += `0\nLAYER\n2\nDIEM_DO\n70\n0\n62\n1\n0\n`;
+                    dxf += `0\nLAYER\n2\nTEN_DIEM\n70\n0\n62\n3\n0\n`;
+                    dxf += `0\nLAYER\n2\nCAO_DO_TEXT\n70\n0\n62\n4\n0\n`;
+                    dxf += `0\nLAYER\n2\nDUONG_DONG_MUC\n70\n0\n62\n5\n0\n`;
+                    dxf += `0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n`;
+
+                    this.currentProject.points.forEach(p => {
+                        dxf += `0\nPOINT\n8\nDIEM_DO\n10\n${p.y.toFixed(4)}\n20\n${p.x.toFixed(4)}\n30\n${p.elevation.toFixed(3)}\n`;
+                        dxf += `0\nTEXT\n8\nTEN_DIEM\n10\n${(p.y + 0.3).toFixed(4)}\n20\n${(p.x + 0.3).toFixed(4)}\n30\n${p.elevation.toFixed(3)}\n40\n1.0\n1\n${p.name}\n`;
+                        dxf += `0\nTEXT\n8\nCAO_DO_TEXT\n10\n${(p.y + 0.3).toFixed(4)}\n20\n${(p.x - 0.5).toFixed(4)}\n30\n${p.elevation.toFixed(3)}\n40\n0.8\n1\n${p.elevation.toFixed(2)}\n`;
+                    });
+
+                    if (this.currentProject.contours) {
+                        this.currentProject.contours.forEach(c => {
+                            if (c.segments && c.segments.length > 0) {
+                                c.segments.forEach(seg => {
+                                    const vn1 = this.transformer.wgs84ToVN2000(seg[0][0], seg[0][1], c.z);
+                                    const vn2 = this.transformer.wgs84ToVN2000(seg[1][0], seg[1][1], c.z);
+                                    dxf += `0\nLINE\n8\nDUONG_DONG_MUC\n10\n${vn1.y.toFixed(4)}\n20\n${vn1.x.toFixed(4)}\n30\n${c.z.toFixed(3)}\n11\n${vn2.y.toFixed(4)}\n21\n${vn2.x.toFixed(4)}\n31\n${c.z.toFixed(3)}\n`;
+                                });
+                            }
+                        });
+                    }
+
+                    dxf += `0\nENDSEC\n0\nEOF`;
+                    this.downloadBlob(dxf, 'KhaoSat_AutoCAD.dxf', 'application/dxf');
+                }
+            }
+
+            downloadBlob(content, fileName, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            // ==========================================
+            // INTERACTIVE SURVEY TOOLS
+            // ==========================================
+            activateTool(toolName) {
+                this.cancelActiveTool();
+                this.activeTool = toolName;
+                this.toolCoords = [];
+                this.toolLayerGroup = L.layerGroup().addTo(this.map);
+
+                const hud = document.getElementById('toolHUD');
+                const title = document.getElementById('hudTitle');
+                const content = document.getElementById('hudContent');
+                const actions = document.getElementById('hudActions');
+
+                hud.classList.remove('hidden');
+
+                if (toolName === 'distance') {
+                    title.textContent = 'Đo Khoảng Cách 2D / 3D';
+                    content.textContent = 'Đang đo khoảng cách: 0.00 m — Chạm các điểm trên bản đồ.';
+                    actions.innerHTML = `
+                        <button onclick="app.finishDistanceTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1">Hoàn Tất</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs">Hủy / Xóa</button>
+                    `;
+                } else if (toolName === 'area') {
+                    title.textContent = 'Tính Diện Tích (m² / ha)';
+                    content.textContent = 'Đang đo diện tích — Chạm ít nhất 3 điểm tạo đa giác.';
+                    actions.innerHTML = `
+                        <button onclick="app.finishAreaTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1">Hoàn Tất</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs">Hủy / Xóa</button>
+                    `;
+                } else if (toolName === 'stakeout') {
+                    title.textContent = 'Dẫn Đường Stakeout';
+                    if (this.currentProject.points.length === 0) {
+                        content.textContent = 'Chưa có điểm thiết kế nào trong dự án!';
+                        actions.innerHTML = `<button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs flex-1">Đóng</button>`;
+                        return;
+                    }
+                    let opts = '<select id="stakeoutTarget" class="bg-slate-800 text-white p-2 rounded text-xs w-full mb-2 outline-none border border-slate-700">';
+                    this.currentProject.points.forEach(p => {
+                        opts += `<option value="${p.id}">${p.name} (${p.code}) - X:${p.x.toFixed(1)}, Y:${p.y.toFixed(1)}</option>`;
+                    });
+                    opts += '</select>';
+                    content.innerHTML = opts + '<p class="text-[10px] text-slate-400">Chọn điểm đích từ danh sách điểm đo/file đã nạp.</p>';
+                    actions.innerHTML = `
+                        <button onclick="app.startStakeoutNavigation()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1">Bắt Đầu</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs">Đóng</button>
+                    `;
+                } else if (toolName === 'contour') {
+                    const pointsWithZ = this.getAllElevationPoints();
+                    document.getElementById('contourPointsCount').textContent = pointsWithZ.length;
+                    document.getElementById('contourModal').classList.remove('hidden');
+                    hud.classList.add('hidden');
+                } else if (toolName === 'cutfill') {
+                    title.textContent = 'Khoanh Vùng San Lấp Mặt Bằng';
+                    content.textContent = 'Chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn, sau đó bấm Thiết Lập Cao Độ.';
+                    actions.innerHTML = `
+                        <button onclick="app.finishCutFillBoundary()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1">Thiết Lập Cao Độ & Tính</button>
+                        <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs">Hủy</button>
+                    `;
+                    this.populateCutFillPolygonSelect();
+                }
+            }
+
+            handleToolMapClick(e) {
+                if (!['distance', 'area', 'cutfill'].includes(this.activeTool)) return;
+                const { lat, lng } = e.latlng;
+                const vn = this.transformer.wgs84ToVN2000(lat, lng, this.currentCoords.alt);
+                this.toolCoords.push({ lat, lon: lng, x: vn.x, y: vn.y, elevation: vn.elevation });
+
+                L.circleMarker([lat, lng], { radius: 5, color: '#f59e0b', fill: true, fillColor: '#d97706', fillOpacity: 1 }).addTo(this.toolLayerGroup);
+
+                if (this.activeTool === 'distance' && this.toolCoords.length >= 2) {
+                    let totalDist = 0;
+                    for (let i = 1; i < this.toolCoords.length; i++) {
+                        const p1 = this.toolCoords[i-1];
+                        const p2 = this.toolCoords[i];
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        totalDist += Math.sqrt(dx*dx + dy*dy);
+                    }
+                    L.polyline(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f59e0b', weight: 3 }).addTo(this.toolLayerGroup);
+                    document.getElementById('hudContent').textContent = `Tổng khoảng cách: ${totalDist.toFixed(3)} m (${this.toolCoords.length} điểm)`;
+                } else if (this.activeTool === 'area' && this.toolCoords.length >= 3) {
+                    let area = 0;
+                    let perimeter = 0;
+                    const n = this.toolCoords.length;
+                    for (let i = 0; i < n; i++) {
+                        const p1 = this.toolCoords[i];
+                        const p2 = this.toolCoords[(i + 1) % n];
+                        area += (p1.y + p2.y) * (p1.x - p2.x);
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        perimeter += Math.sqrt(dx*dx + dy*dy);
+                    }
+                    area = Math.abs(area) / 2.0;
+                    const ha = area / 10000.0;
+                    L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#10b981', weight: 2, fillColor: '#10b981', fillOpacity: 0.3 }).addTo(this.toolLayerGroup);
+                    document.getElementById('hudContent').textContent = `Diện tích: ${area.toFixed(2)} m² (${ha.toFixed(4)} ha)\nChu vi: ${perimeter.toFixed(2)} m`;
+                } else if (this.activeTool === 'cutfill' && this.toolCoords.length >= 3) {
+                    L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.2 }).addTo(this.toolLayerGroup);
+                    document.getElementById('hudContent').textContent = `Đã chọn ${this.toolCoords.length} điểm ranh giới san lấp. Bấm "Thiết Lập Cao Độ & Tính" để tiếp tục.`;
+                }
+            }
+
+            finishDistanceTool() {
+                alert('Đã hoàn tất đo khoảng cách. Tổng chiều dài: ' + document.getElementById('hudContent').textContent);
+                this.cancelActiveTool();
+            }
+
+            finishAreaTool() {
+                alert('Đã hoàn tất đo diện tích. ' + document.getElementById('hudContent').textContent);
+                this.cancelActiveTool();
+            }
+
+            finishCutFillBoundary() {
+                if (!this.cutFillBoundary || this.cutFillBoundary.length < 3) {
+                    if (!this.toolCoords || this.toolCoords.length < 3) {
+                        alert('Vui lòng chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn!');
+                        return;
+                    }
+                    this.cutFillBoundary = [...this.toolCoords];
+                }
+                this.cancelActiveTool();
+                document.getElementById('cutFillModal').classList.remove('hidden');
+                this.populateCutFillPolygonSelect();
+            }
+
+            startStakeoutNavigation() {
+                const targetId = document.getElementById('stakeoutTarget').value;
+                const targetPt = this.currentProject.points.find(p => p.id === targetId);
+                if (!targetPt) return;
+
+                this.stakeoutTargetPoint = targetPt;
+                this.toolLayerGroup.clearLayers();
+                L.circleMarker([targetPt.latitude, targetPt.longitude], { radius: 8, color: '#ef4444', fill: true, fillColor: '#dc2626', fillOpacity: 1 }).addTo(this.toolLayerGroup).bindPopup(`<b>Mục tiêu:</b> ${targetPt.name}`).openPopup();
+
+                const updateStakeoutHUD = () => {
+                    if (this.activeTool !== 'stakeout') return;
+                    const curVn = this.transformer.wgs84ToVN2000(this.currentCoords.lat, this.currentCoords.lon, this.currentCoords.alt);
+                    const dx = targetPt.x - curVn.x;
+                    const dy = targetPt.y - curVn.y;
+                    const dz = targetPt.elevation - curVn.elevation;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    let az = Math.atan2(dy, dx) * (180 / Math.PI);
+                    if (az < 0) az += 360;
+
+                    if (this.stakeoutLine) this.toolLayerGroup.removeLayer(this.stakeoutLine);
+                    this.stakeoutLine = L.polyline([[this.currentCoords.lat, this.currentCoords.lon], [targetPt.latitude, targetPt.longitude]], { color: '#ef4444', weight: 2, dashArray: '5, 5' }).addTo(this.toolLayerGroup);
+
+                    document.getElementById('hudContent').innerHTML = `
+                        <b>Đích:</b> ${targetPt.name}<br>
+                        <b>Khoảng cách:</b> <span class="text-emerald-400 font-bold">${dist.toFixed(3)} m</span><br>
+                        <b>Góc Azimuth:</b> ${az.toFixed(2)}°<br>
+                        <b>ΔX (Bắc/Nam):</b> ${dx >= 0 ? '+' : ''}${dx.toFixed(3)} m<br>
+                        <b>ΔY (Đông/Tây):</b> ${dy >= 0 ? '+' : ''}${dy.toFixed(3)} m<br>
+                        <b>ΔZ (Cao độ):</b> ${dz >= 0 ? '+' : ''}${dz.toFixed(3)} m
+                    `;
+                };
+
+                updateStakeoutHUD();
+                this.stakeoutInterval = setInterval(updateStakeoutHUD, 1000);
+            }
+
+            cancelActiveTool() {
+                this.activeTool = null;
+                if (this.toolLayerGroup) {
+                    this.map.removeLayer(this.toolLayerGroup);
+                    this.toolLayerGroup = null;
+                }
+                if (this.stakeoutInterval) {
+                    clearInterval(this.stakeoutInterval);
+                    this.stakeoutInterval = null;
+                }
+                document.getElementById('toolHUD').classList.add('hidden');
+                document.getElementById('contourModal').classList.add('hidden');
+                document.getElementById('cutFillModal').classList.add('hidden');
+            }
+        }
+
+        const app = new TopoSurveyApp();
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
