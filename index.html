@@ -140,7 +140,7 @@
                     </button>
                 </div>
 
-                <!-- BẢNG TRA CỨU TỌA ĐỘ & CAO ĐỘ (Mặc định ẩn dùng class hidden = display: none) -->
+                <!-- BẢNG TRA CỨU TỌA ĐỘ & CAO ĐỘ (Mặc định ẩn, dùng class hidden = display: none) -->
                 <div id="coordInfoPanel" class="bg-slate-900/95 backdrop-blur-md border border-slate-800 p-3 rounded-2xl shadow-2xl flex flex-col gap-2 w-72 text-[12px] font-mono hidden pointer-events-auto">
                     <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
                         <span class="font-bold text-emerald-400 flex items-center gap-1">
@@ -861,6 +861,11 @@
                 this.cutFillBoundary = null;
             }
 
+            // Safe DOM element helper to prevent null errors
+            $id(id) {
+                return document.getElementById(id);
+            }
+
             async init() {
                 await this.loadProjectsFromDB();
                 this.initMap();
@@ -868,8 +873,7 @@
                 this.loadProjectsList();
                 this.updateProjectHeader();
 
-                // Init deltaZ input value
-                const deltaInput = document.getElementById('panelDeltaZInput');
+                const deltaInput = this.$id('panelDeltaZInput');
                 if (deltaInput) deltaInput.value = this.deltaZ.toFixed(3);
 
                 const prov = VN2000_34_PROVINCES.find(p => p.id === this.currentProject.province) || VN2000_34_PROVINCES[23];
@@ -892,7 +896,7 @@
             }
 
             toggleCoordPanel(show) {
-                const panel = document.getElementById('coordInfoPanel');
+                const panel = this.$id('coordInfoPanel');
                 if (!panel) return;
                 if (show === undefined) {
                     panel.classList.toggle('hidden');
@@ -902,26 +906,30 @@
             }
 
             openBenchmarkModal() {
-                document.getElementById('bmRawZ').value = this.lastRawZ.toFixed(3) + ' m';
-                document.getElementById('bmTargetZ').value = '';
-                document.getElementById('benchmarkModal').classList.remove('hidden');
+                const rawZEl = this.$id('bmRawZ');
+                if (rawZEl) rawZEl.value = this.lastRawZ.toFixed(3) + ' m';
+                const targetZEl = this.$id('bmTargetZ');
+                if (targetZEl) targetZEl.value = '';
+                const modal = this.$id('benchmarkModal');
+                if (modal) modal.classList.remove('hidden');
             }
 
             applyBenchmarkCalibration() {
-                const targetInput = document.getElementById('bmTargetZ');
+                const targetInput = this.$id('bmTargetZ');
+                if (!targetInput) return;
                 const targetZ = parseFloat(targetInput.value);
                 if (isNaN(targetZ)) {
                     alert('Vui lòng nhập cao độ chuẩn hợp lệ!');
                     return;
                 }
-                // ΔZ = Z_chuẩn - Z_thô
                 this.deltaZ = parseFloat((targetZ - this.lastRawZ).toFixed(3));
                 localStorage.setItem('topo_delta_z', this.deltaZ);
 
-                const deltaInput = document.getElementById('panelDeltaZInput');
+                const deltaInput = this.$id('panelDeltaZInput');
                 if (deltaInput) deltaInput.value = this.deltaZ.toFixed(3);
 
-                document.getElementById('benchmarkModal').classList.add('hidden');
+                const modal = this.$id('benchmarkModal');
+                if (modal) modal.classList.add('hidden');
                 alert(`Đã hiệu chuẩn thành công! ΔZ mới = ${this.deltaZ >= 0 ? '+' : ''}${this.deltaZ} m`);
             }
 
@@ -1036,7 +1044,7 @@
                 setTimeout(() => this.map.invalidateSize(), 300);
 
                 this.map.on('moveend', () => {
-                    const sel = document.getElementById('basemapSelect');
+                    const sel = this.$id('basemapSelect');
                     if (sel && sel.value === 'offlineGrid') {
                         this.renderOfflineGrid();
                     }
@@ -1056,24 +1064,24 @@
             async identifyMapClickAndFillPanel(lat, lon) {
                 const vn = this.transformer.wgs84ToVN2000(lat, lon, 0);
 
-                // Mở panel tọa độ lên
                 this.toggleCoordPanel(true);
 
-                document.getElementById('panelCoordX').textContent = vn.x.toFixed(3) + ' m';
-                document.getElementById('panelCoordY').textContent = vn.y.toFixed(3) + ' m';
-                document.getElementById('panelCoordLat').textContent = lat.toFixed(6);
-                document.getElementById('panelCoordLon').textContent = lon.toFixed(6);
-                document.getElementById('panelCoordZ').textContent = 'Đang tính Z...';
-                document.getElementById('panelSourceDesc').textContent = 'Đang tra cứu cao độ...';
+                const xEl = this.$id('panelCoordX'); if (xEl) xEl.textContent = vn.x.toFixed(3) + ' m';
+                const yEl = this.$id('panelCoordY'); if (yEl) yEl.textContent = vn.y.toFixed(3) + ' m';
+                const latEl = this.$id('panelCoordLat'); if (latEl) latEl.textContent = lat.toFixed(6);
+                const lonEl = this.$id('panelCoordLon'); if (lonEl) lonEl.textContent = lon.toFixed(6);
+                const zEl = this.$id('panelCoordZ'); if (zEl) zEl.textContent = 'Đang tính Z...';
+                const srcEl = this.$id('panelSourceDesc'); if (srcEl) srcEl.textContent = 'Đang tra cứu cao độ...';
 
-                const btnSave = document.getElementById('btnSaveCoordPoint');
-                btnSave.disabled = true;
-                btnSave.className = 'w-full bg-slate-800 text-slate-500 py-1.5 rounded-xl text-[12px] font-bold text-center cursor-not-allowed';
+                const btnSave = this.$id('btnSaveCoordPoint');
+                if (btnSave) {
+                    btnSave.disabled = true;
+                    btnSave.className = 'w-full bg-slate-800 text-slate-500 py-1.5 rounded-xl text-[12px] font-bold text-center cursor-not-allowed';
+                }
 
                 let rawZ = 0;
                 let sourceStr = '';
 
-                // 1. IDW interpolation from project points
                 const ptsWithZ = this.getAllElevationPoints();
                 if (ptsWithZ.length >= 3) {
                     let topSum = 0, botSum = 0;
@@ -1091,7 +1099,6 @@
                     rawZ = topSum / botSum;
                     sourceStr = `Nội suy IDW từ ${nearest.length} điểm dự án`;
                 } else {
-                    // 2. Open-Meteo DEM Elevation API
                     try {
                         const controller = new AbortController();
                         const timeoutId = setTimeout(() => controller.abort(), 2500);
@@ -1125,14 +1132,16 @@
                 this.lastRawZ = rawZ;
                 const finalZ = rawZ + this.deltaZ;
 
-                document.getElementById('panelCoordZ').textContent = finalZ.toFixed(3) + ' m';
-                document.getElementById('panelSourceDesc').textContent = sourceStr;
+                const finalZEl = this.$id('panelCoordZ'); if (finalZEl) finalZEl.textContent = finalZ.toFixed(3) + ' m';
+                const finalSrcEl = this.$id('panelSourceDesc'); if (finalSrcEl) finalSrcEl.textContent = sourceStr;
 
-                btnSave.disabled = false;
-                btnSave.className = 'w-full bg-emerald-600 hover:bg-emerald-500 text-white py-1.5 rounded-xl text-[12px] font-bold shadow text-center cursor-pointer transition';
-                btnSave.onclick = () => {
-                    this.saveIdentifiedPointFromPanel(vn.x, vn.y, finalZ, lat, lon);
-                };
+                if (btnSave) {
+                    btnSave.disabled = false;
+                    btnSave.className = 'w-full bg-emerald-600 hover:bg-emerald-500 text-white py-1.5 rounded-xl text-[12px] font-bold shadow text-center cursor-pointer transition';
+                    btnSave.onclick = () => {
+                        this.saveIdentifiedPointFromPanel(vn.x, vn.y, finalZ, lat, lon);
+                    };
+                }
             }
 
             async saveIdentifiedPointFromPanel(x, y, z, lat, lon) {
@@ -1206,39 +1215,39 @@
             }
 
             toggleToolbar(type) {
-                const tl = document.getElementById('tlToolbarContent');
-                const tr = document.getElementById('trToolbarContent');
+                const tl = this.$id('tlToolbarContent');
+                const tr = this.$id('trToolbarContent');
                 if (type === 'tl') {
-                    tl.classList.toggle('hidden');
-                    tr.classList.add('hidden');
+                    if (tl) tl.classList.toggle('hidden');
+                    if (tr) tr.classList.add('hidden');
                 } else {
-                    tr.classList.toggle('hidden');
-                    tl.classList.add('hidden');
+                    if (tr) tr.classList.toggle('hidden');
+                    if (tl) tl.classList.add('hidden');
                 }
             }
 
             switchTab(tab) {
-                const btnP = document.getElementById('tabBtnPoints');
-                const btnT = document.getElementById('tabBtnTools');
-                const conP = document.getElementById('tabContentPoints');
-                const conT = document.getElementById('tabContentTools');
+                const btnP = this.$id('tabBtnPoints');
+                const btnT = this.$id('tabBtnTools');
+                const conP = this.$id('tabContentPoints');
+                const conT = this.$id('tabContentTools');
 
                 if (tab === 'points') {
-                    btnP.className = 'py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition cursor-pointer';
-                    btnT.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white cursor-pointer';
-                    conP.classList.remove('hidden');
-                    conT.classList.add('hidden');
+                    if (btnP) btnP.className = 'py-3 text-xs font-bold text-emerald-400 border-b-2 border-emerald-500 flex items-center justify-center gap-1.5 transition cursor-pointer';
+                    if (btnT) btnT.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white cursor-pointer';
+                    if (conP) conP.classList.remove('hidden');
+                    if (conT) conT.classList.add('hidden');
                     this.renderPointsTable();
                 } else {
-                    btnT.className = 'py-3 text-xs font-bold text-purple-400 border-b-2 border-purple-500 flex items-center justify-center gap-1.5 transition cursor-pointer';
-                    btnP.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white cursor-pointer';
-                    conT.classList.remove('hidden');
-                    conP.classList.add('hidden');
+                    if (btnT) btnT.className = 'py-3 text-xs font-bold text-purple-400 border-b-2 border-purple-500 flex items-center justify-center gap-1.5 transition cursor-pointer';
+                    if (btnP) btnP.className = 'py-3 text-xs font-semibold text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition hover:text-white cursor-pointer';
+                    if (conT) conT.classList.remove('hidden');
+                    if (conP) conP.classList.add('hidden');
                 }
             }
 
             populateProvinces() {
-                const sel = document.getElementById('projectProvinceSelect');
+                const sel = this.$id('projectProvinceSelect');
                 if (!sel) return;
                 sel.innerHTML = '';
                 VN2000_34_PROVINCES.forEach(p => {
@@ -1251,25 +1260,29 @@
             }
 
             toggleProjectModal(show) {
-                document.getElementById('projectModal').classList.toggle('hidden', !show);
+                const m = this.$id('projectModal');
+                if (m) m.classList.toggle('hidden', !show);
                 if (show) this.loadProjectsList();
             }
 
             toggleLayerModal(show) {
-                document.getElementById('layerModal').classList.toggle('hidden', !show);
+                const m = this.$id('layerModal');
+                if (m) m.classList.toggle('hidden', !show);
                 if (show) this.renderLayersList();
             }
 
             toggleSettingsModal(show) {
-                document.getElementById('settingsModal').classList.toggle('hidden', !show);
+                const m = this.$id('settingsModal');
+                if (m) m.classList.toggle('hidden', !show);
             }
 
             toggleGpsConnectionModal(show) {
-                document.getElementById('gpsConnectionModal').classList.toggle('hidden', !show);
+                const m = this.$id('gpsConnectionModal');
+                if (m) m.classList.toggle('hidden', !show);
             }
 
             loadProjectsList() {
-                const con = document.getElementById('projectListContainer');
+                const con = this.$id('projectListContainer');
                 if (!con) return;
                 con.innerHTML = '';
                 this.projects.forEach(p => {
@@ -1291,7 +1304,8 @@
             }
 
             async createNewProject() {
-                const input = document.getElementById('newProjectNameInput');
+                const input = this.$id('newProjectNameInput');
+                if (!input) return;
                 const name = input.value.trim();
                 if (!name) {
                     alert('Vui lòng nhập tên dự án!');
@@ -1359,8 +1373,8 @@
 
             updateProjectHeader() {
                 const prov = VN2000_34_PROVINCES.find(p => p.id === this.currentProject.province) || VN2000_34_PROVINCES[23];
-                document.getElementById('activeProjectNameHeader').textContent = this.currentProject.name;
-                document.getElementById('activeProvinceHeader').textContent = prov.name;
+                const pNameEl = this.$id('activeProjectNameHeader'); if (pNameEl) pNameEl.textContent = this.currentProject.name;
+                const pProvEl = this.$id('activeProvinceHeader'); if (pProvEl) pProvEl.textContent = prov.name;
             }
 
             // ==========================================
@@ -1368,14 +1382,14 @@
             // ==========================================
             async connectGpsMode(mode) {
                 this.gpsSource = mode;
-                const statusBadgeText = document.getElementById('gpsStatusText');
-                const modalStatus = document.getElementById('modalGpsStatus');
-                const modalFix = document.getElementById('modalFixQuality');
+                const statusBadgeText = this.$id('gpsStatusText');
+                const modalStatus = this.$id('modalGpsStatus');
+                const modalFix = this.$id('modalFixQuality');
 
                 if (mode === 'internal') {
-                    modalStatus.textContent = 'Đang kết nối GPS Nội Bộ / Mock Location';
-                    modalFix.textContent = 'Đang chờ FIX...';
-                    statusBadgeText.textContent = 'CHỜ TÍN HIỆU GPS...';
+                    if (modalStatus) modalStatus.textContent = 'Đang kết nối GPS Nội Bộ / Mock Location';
+                    if (modalFix) modalFix.textContent = 'Đang chờ FIX...';
+                    if (statusBadgeText) statusBadgeText.textContent = 'CHỜ TÍN HIỆU GPS...';
                     alert('Đã kích hoạt GPS Nội Bộ. Đang chờ thiết bị lấy vị trí chính xác.');
                 } else if (mode === 'serial') {
                     try {
@@ -1386,17 +1400,17 @@
                         const port = await navigator.serial.requestPort();
                         await port.open({ baudRate: 9600 });
                         this.serialReader = port.readable.getReader();
-                        modalStatus.textContent = 'Đã kết nối Máy Thu GNSS RTK qua Serial NMEA';
-                        statusBadgeText.textContent = 'RTK HARDWARE | NMEA Stream';
+                        if (modalStatus) modalStatus.textContent = 'Đã kết nối Máy Thu GNSS RTK qua Serial NMEA';
+                        if (statusBadgeText) statusBadgeText.textContent = 'RTK HARDWARE | NMEA Stream';
                         alert('Kết nối thành công với thiết bị GNSS RTK!');
                         this.readNmeaStream();
                     } catch (err) {
                         alert('Không thể kết nối cổng Serial: ' + err.message);
                     }
                 } else if (mode === 'sim') {
-                    modalStatus.textContent = 'Đang ở chế độ Mô phỏng Văn Phòng';
-                    modalFix.textContent = 'Simulation Mode';
-                    statusBadgeText.textContent = 'MÔ PHỎNG VĂN PHÒNG';
+                    if (modalStatus) modalStatus.textContent = 'Đang ở chế độ Mô phỏng Văn Phòng';
+                    if (modalFix) modalFix.textContent = 'Simulation Mode';
+                    if (statusBadgeText) statusBadgeText.textContent = 'MÔ PHỎNG VĂN PHÒNG';
                     alert('Đã chuyển sang chế độ mô phỏng.');
                 }
                 this.toggleGpsConnectionModal(false);
@@ -1450,19 +1464,23 @@
                                     this.gpsAccuracyCircle.setRadius(acc);
                                 }
 
-                                const badge = document.getElementById('gpsStatusBadge');
-                                const badgeText = document.getElementById('gpsStatusText');
-                                const dot = document.getElementById('gpsDot');
+                                const badge = this.$id('gpsStatusBadge');
+                                const badgeText = this.$id('gpsStatusText');
+                                const dot = this.$id('gpsDot');
                                 if (this.isRTKMode) {
-                                    badge.className = 'bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
-                                    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
-                                    badgeText.className = 'font-mono text-[11px] text-emerald-300 font-bold';
-                                    badgeText.textContent = `RTK FIXED | Sat: ${satCount} | ±${acc}m`;
+                                    if (badge) badge.className = 'bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                    if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                                    if (badgeText) {
+                                        badgeText.className = 'font-mono text-[11px] text-emerald-300 font-bold';
+                                        badgeText.textContent = `RTK FIXED | Sat: ${satCount} | ±${acc}m`;
+                                    }
                                 } else {
-                                    badge.className = 'bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
-                                    dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                                    badgeText.className = 'font-mono text-[11px] text-amber-300 font-bold';
-                                    badgeText.textContent = `GPS FLOAT | Sat: ${satCount} | ±${acc}m`;
+                                    if (badge) badge.className = 'bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                    if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                                    if (badgeText) {
+                                        badgeText.className = 'font-mono text-[11px] text-amber-300 font-bold';
+                                        badgeText.textContent = `GPS FLOAT | Sat: ${satCount} | ±${acc}m`;
+                                    }
                                 }
                             }
                         }
@@ -1474,7 +1492,8 @@
             // TIMEMARK CAMERA & WATERMARK
             // ==========================================
             triggerTimemarkCamera() {
-                document.getElementById('timemarkCameraInput').click();
+                const cam = this.$id('timemarkCameraInput');
+                if (cam) cam.click();
             }
 
             handleTimemarkPhotoCaptured(e) {
@@ -1619,26 +1638,30 @@
                                 firstFix = false;
                             }
 
-                            const badge = document.getElementById('gpsStatusBadge');
-                            const badgeText = document.getElementById('gpsStatusText');
-                            const dot = document.getElementById('gpsDot');
+                            const badge = this.$id('gpsStatusBadge');
+                            const badgeText = this.$id('gpsStatusText');
+                            const dot = this.$id('gpsDot');
                             if (this.isRTKMode) {
-                                badge.className = 'bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
-                                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
-                                badgeText.className = 'font-mono text-[11px] text-emerald-300 font-bold';
-                                badgeText.textContent = `RTK FIXED | Sat: 24 | ±${acc.toFixed(3)}m`;
+                                if (badge) badge.className = 'bg-slate-900/95 backdrop-blur-md border border-emerald-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                                if (badgeText) {
+                                    badgeText.className = 'font-mono text-[11px] text-emerald-300 font-bold';
+                                    badgeText.textContent = `RTK FIXED | Sat: 24 | ±${acc.toFixed(3)}m`;
+                                }
                             } else {
-                                badge.className = 'bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
-                                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                                badgeText.className = 'font-mono text-[11px] text-amber-300 font-bold';
-                                badgeText.textContent = `GPS MOBILE | ±${acc.toFixed(1)}m`;
+                                if (badge) badge.className = 'bg-slate-900/95 backdrop-blur-md border border-amber-500/80 text-white px-3 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium cursor-pointer';
+                                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                                if (badgeText) {
+                                    badgeText.className = 'font-mono text-[11px] text-amber-300 font-bold';
+                                    badgeText.textContent = `GPS MOBILE | ±${acc.toFixed(1)}m`;
+                                }
                             }
 
-                            document.getElementById('hudGpsMode').textContent = this.isRTKMode ? 'RTK Fixed' : 'GPS Mobile';
-                            document.getElementById('hudLat').textContent = lat.toFixed(6) + '°';
-                            document.getElementById('hudLon').textContent = lon.toFixed(6) + '°';
-                            document.getElementById('hudAlt').textContent = finalAlt.toFixed(2) + ' m';
-                            document.getElementById('hudAcc').textContent = `±${acc.toFixed(2)} m`;
+                            const gMode = this.$id('hudGpsMode'); if (gMode) gMode.textContent = this.isRTKMode ? 'RTK Fixed' : 'GPS Mobile';
+                            const gLat = this.$id('hudLat'); if (gLat) gLat.textContent = lat.toFixed(6) + '°';
+                            const gLon = this.$id('hudLon'); if (gLon) gLon.textContent = lon.toFixed(6) + '°';
+                            const gAlt = this.$id('hudAlt'); if (gAlt) gAlt.textContent = finalAlt.toFixed(2) + ' m';
+                            const gAcc = this.$id('hudAcc'); if (gAcc) gAcc.textContent = `±${acc.toFixed(2)} m`;
                         },
                         (err) => {
                             console.warn('GPS Error:', err.message);
@@ -1657,29 +1680,32 @@
             }
 
             openCaptureModeModal() {
-                document.getElementById('captureModeModal').classList.remove('hidden');
+                const m = this.$id('captureModeModal');
+                if (m) m.classList.remove('hidden');
             }
 
             startCaptureGPS() {
-                document.getElementById('captureModeModal').classList.add('hidden');
+                const m = this.$id('captureModeModal');
+                if (m) m.classList.add('hidden');
                 if (this.currentCoords.accuracy > 500) {
                     alert('Chưa nhận được tín hiệu định vị GPS/RTK thực tế. Vui lòng kiểm tra kết nối!');
                     return;
                 }
                 if (this.isRTKMode) {
                     const vn = this.transformer.wgs84ToVN2000(this.currentCoords.lat, this.currentCoords.lon, this.currentCoords.alt);
-                    document.getElementById('capturePointName').value = `PT_${this.currentProject.points.length + 1}`;
-                    document.getElementById('capturePointX').value = vn.x.toFixed(3);
-                    document.getElementById('capturePointY').value = vn.y.toFixed(3);
-                    document.getElementById('capturePointZ').value = vn.elevation.toFixed(3);
-                    document.getElementById('captureModal').classList.remove('hidden');
+                    const cpName = this.$id('capturePointName'); if (cpName) cpName.value = `PT_${this.currentProject.points.length + 1}`;
+                    const cpX = this.$id('capturePointX'); if (cpX) cpX.value = vn.x.toFixed(3);
+                    const cpY = this.$id('capturePointY'); if (cpY) cpY.value = vn.y.toFixed(3);
+                    const cpZ = this.$id('capturePointZ'); if (cpZ) cpZ.value = vn.elevation.toFixed(3);
+                    const cpModal = this.$id('captureModal'); if (cpModal) cpModal.classList.remove('hidden');
                 } else {
                     this.startEpochAveraging();
                 }
             }
 
             startCaptureMapClick() {
-                document.getElementById('captureModeModal').classList.add('hidden');
+                const m = this.$id('captureModeModal');
+                if (m) m.classList.add('hidden');
                 this.captureMode = 'mapClick';
                 alert('Đã bật chế độ chấm điểm trên bản đồ. Vui lòng chạm vào vị trí cần lưu điểm trên màn hình bản đồ.');
             }
@@ -1687,19 +1713,26 @@
             openCaptureModalAt(lat, lon) {
                 this.captureMode = 'gps';
                 const vn = this.transformer.wgs84ToVN2000(lat, lon, this.currentCoords.alt);
-                document.getElementById('capturePointName').value = `PT_${this.currentProject.points.length + 1}`;
-                document.getElementById('capturePointX').value = vn.x.toFixed(3);
-                document.getElementById('capturePointY').value = vn.y.toFixed(3);
-                document.getElementById('capturePointZ').value = vn.elevation.toFixed(3);
-                document.getElementById('captureModal').classList.remove('hidden');
+                const cpName = this.$id('capturePointName'); if (cpName) cpName.value = `PT_${this.currentProject.points.length + 1}`;
+                const cpX = this.$id('capturePointX'); if (cpX) cpX.value = vn.x.toFixed(3);
+                const cpY = this.$id('capturePointY'); if (cpY) cpY.value = vn.y.toFixed(3);
+                const cpZ = this.$id('capturePointZ'); if (cpZ) cpZ.value = vn.elevation.toFixed(3);
+                const cpModal = this.$id('captureModal'); if (cpModal) cpModal.classList.remove('hidden');
             }
 
             async saveCapturedPoint() {
-                const name = document.getElementById('capturePointName').value.trim();
-                const code = document.getElementById('capturePointCode').value;
-                const x = parseFloat(document.getElementById('capturePointX').value);
-                const y = parseFloat(document.getElementById('capturePointY').value);
-                const z = parseFloat(document.getElementById('capturePointZ').value);
+                const nameEl = this.$id('capturePointName');
+                const codeEl = this.$id('capturePointCode');
+                const xEl = this.$id('capturePointX');
+                const yEl = this.$id('capturePointY');
+                const zEl = this.$id('capturePointZ');
+
+                if (!nameEl || !xEl || !yEl || !zEl) return;
+                const name = nameEl.value.trim();
+                const code = codeEl ? codeEl.value : 'TOPO';
+                const x = parseFloat(xEl.value);
+                const y = parseFloat(yEl.value);
+                const z = parseFloat(zEl.value);
 
                 if (!name) {
                     alert('Vui lòng nhập tên điểm!');
@@ -1723,17 +1756,17 @@
                 await this.saveProjects();
                 this.renderPointsTable();
                 this.addMarkerToMap(newPt);
-                document.getElementById('captureModal').classList.add('hidden');
+                const cModal = this.$id('captureModal'); if (cModal) cModal.classList.add('hidden');
                 alert(`Đã lưu điểm ${name} thành công!`);
             }
 
             renderPointsTable() {
-                const container = document.getElementById('pointsListContainer');
-                const badge = document.getElementById('pointCountBadge');
+                const container = this.$id('pointsListContainer');
+                const badge = this.$id('pointCountBadge');
                 if (!container) return;
 
                 const points = this.currentProject.points || [];
-                badge.textContent = points.length;
+                if (badge) badge.textContent = points.length;
                 container.innerHTML = '';
 
                 if (points.length === 0) {
@@ -1812,7 +1845,7 @@
             }
 
             renderLayersList() {
-                const con = document.getElementById('layersListContainer');
+                const con = this.$id('layersListContainer');
                 if (!con) return;
                 const layers = this.currentProject.layers || [];
                 if (layers.length === 0) {
@@ -1849,13 +1882,16 @@
                 if (!file) return;
                 this.pendingImportFile = file;
                 this.pendingImportName = file.name;
-                document.getElementById('importCoordModal').classList.remove('hidden');
+                const m = this.$id('importCoordModal');
+                if (m) m.classList.remove('hidden');
                 e.target.value = '';
             }
 
             async confirmFileImport() {
-                document.getElementById('importCoordModal').classList.add('hidden');
-                const coordSys = document.querySelector('input[name="importCoordSys"]:checked').value;
+                const m = this.$id('importCoordModal');
+                if (m) m.classList.add('hidden');
+                const checkedRadio = document.querySelector('input[name="importCoordSys"]:checked');
+                const coordSys = checkedRadio ? checkedRadio.value : 'vn2000';
                 const file = this.pendingImportFile;
                 if (!file) return;
 
@@ -1959,40 +1995,40 @@
             // INTERACTIVE SURVEY TOOLS
             // ==========================================
             activateTool(toolName) {
-                // Đóng menu Công Cụ Nhanh khi bấm chọn công cụ
-                document.getElementById('trToolbarContent').classList.add('hidden');
+                const tr = this.$id('trToolbarContent');
+                if (tr) tr.classList.add('hidden');
 
                 this.cancelActiveTool();
                 this.activeTool = toolName;
                 this.toolCoords = [];
                 this.toolLayerGroup = L.layerGroup().addTo(this.map);
 
-                const hud = document.getElementById('toolHUD');
-                const title = document.getElementById('hudTitle');
-                const content = document.getElementById('hudContent');
-                const actions = document.getElementById('hudActions');
+                const hud = this.$id('toolHUD');
+                const title = this.$id('hudTitle');
+                const content = this.$id('hudContent');
+                const actions = this.$id('hudActions');
 
-                hud.classList.remove('hidden');
+                if (hud) hud.classList.remove('hidden');
 
                 if (toolName === 'distance') {
-                    title.textContent = 'Đo Khoảng Cách 2D / 3D';
-                    content.textContent = 'Đang đo khoảng cách: 0.00 m — Chạm các điểm trên bản đồ.';
-                    actions.innerHTML = `
+                    if (title) title.textContent = 'Đo Khoảng Cách 2D / 3D';
+                    if (content) content.textContent = 'Đang đo khoảng cách: 0.00 m — Chạm các điểm trên bản đồ.';
+                    if (actions) actions.innerHTML = `
                         <button onclick="app.finishDistanceTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Hoàn Tất</button>
                         <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy / Xóa</button>
                     `;
                 } else if (toolName === 'area') {
-                    title.textContent = 'Tính Diện Tích (m² / ha)';
-                    content.textContent = 'Đang đo diện tích — Chạm ít nhất 3 điểm tạo đa giác.';
-                    actions.innerHTML = `
+                    if (title) title.textContent = 'Tính Diện Tích (m² / ha)';
+                    if (content) content.textContent = 'Đang đo diện tích — Chạm ít nhất 3 điểm tạo đa giác.';
+                    if (actions) actions.innerHTML = `
                         <button onclick="app.finishAreaTool()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Hoàn Tất</button>
                         <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy / Xóa</button>
                     `;
                 } else if (toolName === 'stakeout') {
-                    title.textContent = 'Dẫn Đường Stakeout';
+                    if (title) title.textContent = 'Dẫn Đường Stakeout';
                     if (this.currentProject.points.length === 0) {
-                        content.textContent = 'Chưa có điểm thiết kế nào trong dự án!';
-                        actions.innerHTML = `<button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs flex-1 cursor-pointer">Đóng</button>`;
+                        if (content) content.textContent = 'Chưa có điểm thiết kế nào trong dự án!';
+                        if (actions) actions.innerHTML = `<button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs flex-1 cursor-pointer">Đóng</button>`;
                         return;
                     }
                     let opts = '<select id="stakeoutTarget" class="bg-slate-800 text-white p-2 rounded text-xs w-full mb-2 outline-none border border-slate-700">';
@@ -2000,20 +2036,20 @@
                         opts += `<option value="${p.id}">${p.name} (${p.code}) - X:${p.x.toFixed(1)}, Y:${p.y.toFixed(1)}</option>`;
                     });
                     opts += '</select>';
-                    content.innerHTML = opts + '<p class="text-[10px] text-slate-400">Chọn điểm đích từ danh sách điểm đo/file đã nạp.</p>';
-                    actions.innerHTML = `
+                    if (content) content.innerHTML = opts + '<p class="text-[10px] text-slate-400">Chọn điểm đích từ danh sách điểm đo/file đã nạp.</p>';
+                    if (actions) actions.innerHTML = `
                         <button onclick="app.startStakeoutNavigation()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Bắt Đầu</button>
                         <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Đóng</button>
                     `;
                 } else if (toolName === 'contour') {
                     const pointsWithZ = this.getAllElevationPoints();
-                    document.getElementById('contourPointsCount').textContent = pointsWithZ.length;
-                    document.getElementById('contourModal').classList.remove('hidden');
-                    hud.classList.add('hidden');
+                    const cpCount = this.$id('contourPointsCount'); if (cpCount) cpCount.textContent = pointsWithZ.length;
+                    const cModal = this.$id('contourModal'); if (cModal) cModal.classList.remove('hidden');
+                    if (hud) hud.classList.add('hidden');
                 } else if (toolName === 'cutfill') {
-                    title.textContent = 'Khoanh Vùng San Lấp Mặt Bằng';
-                    content.textContent = 'Chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn, sau đó bấm Thiết Lập Cao Độ.';
-                    actions.innerHTML = `
+                    if (title) title.textContent = 'Khoanh Vùng San Lấp Mặt Bằng';
+                    if (content) content.textContent = 'Chạm ít nhất 3 điểm trên bản đồ hoặc chọn Polygon có sẵn, sau đó bấm Thiết Lập Cao Độ.';
+                    if (actions) actions.innerHTML = `
                         <button onclick="app.finishCutFillBoundary()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex-1 cursor-pointer">Thiết Lập Cao Độ & Tính</button>
                         <button onclick="app.cancelActiveTool()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs cursor-pointer">Hủy</button>
                     `;
@@ -2029,6 +2065,7 @@
 
                 L.circleMarker([lat, lng], { radius: 5, color: '#f59e0b', fill: true, fillColor: '#d97706', fillOpacity: 1 }).addTo(this.toolLayerGroup);
 
+                const hudC = this.$id('hudContent');
                 if (this.activeTool === 'distance' && this.toolCoords.length >= 2) {
                     let totalDist = 0;
                     for (let i = 1; i < this.toolCoords.length; i++) {
@@ -2039,7 +2076,7 @@
                         totalDist += Math.sqrt(dx*dx + dy*dy);
                     }
                     L.polyline(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f59e0b', weight: 3 }).addTo(this.toolLayerGroup);
-                    document.getElementById('hudContent').textContent = `Tổng khoảng cách: ${totalDist.toFixed(3)} m (${this.toolCoords.length} điểm)`;
+                    if (hudC) hudC.textContent = `Tổng khoảng cách: ${totalDist.toFixed(3)} m (${this.toolCoords.length} điểm)`;
                 } else if (this.activeTool === 'area' && this.toolCoords.length >= 3) {
                     let area = 0;
                     let perimeter = 0;
@@ -2055,20 +2092,22 @@
                     area = Math.abs(area) / 2.0;
                     const ha = area / 10000.0;
                     L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#10b981', weight: 2, fillColor: '#10b981', fillOpacity: 0.3 }).addTo(this.toolLayerGroup);
-                    document.getElementById('hudContent').textContent = `Diện tích: ${area.toFixed(2)} m² (${ha.toFixed(4)} ha)\nChu vi: ${perimeter.toFixed(2)} m`;
+                    if (hudC) hudC.textContent = `Diện tích: ${area.toFixed(2)} m² (${ha.toFixed(4)} ha)\nChu vi: ${perimeter.toFixed(2)} m`;
                 } else if (this.activeTool === 'cutfill' && this.toolCoords.length >= 3) {
                     L.polygon(this.toolCoords.map(c => [c.lat, c.lon]), { color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.2 }).addTo(this.toolLayerGroup);
-                    document.getElementById('hudContent').textContent = `Đã chọn ${this.toolCoords.length} điểm ranh giới san lấp. Bấm "Thiết Lập Cao Độ & Tính" để tiếp tục.`;
+                    if (hudC) hudC.textContent = `Đã chọn ${this.toolCoords.length} điểm ranh giới san lấp. Bấm "Thiết Lập Cao Độ & Tính" để tiếp tục.`;
                 }
             }
 
             finishDistanceTool() {
-                alert('Đã hoàn tất đo khoảng cách. Tổng chiều dài: ' + document.getElementById('hudContent').textContent);
+                const hudC = this.$id('hudContent');
+                alert('Đã hoàn tất đo khoảng cách. Tổng chiều dài: ' + (hudC ? hudC.textContent : ''));
                 this.cancelActiveTool();
             }
 
             finishAreaTool() {
-                alert('Đã hoàn tất đo diện tích. ' + document.getElementById('hudContent').textContent);
+                const hudC = this.$id('hudContent');
+                alert('Đã hoàn tất đo diện tích. ' + (hudC ? hudC.textContent : ''));
                 this.cancelActiveTool();
             }
 
@@ -2081,17 +2120,20 @@
                     this.cutFillBoundary = [...this.toolCoords];
                 }
                 this.cancelActiveTool();
-                document.getElementById('cutFillModal').classList.remove('hidden');
+                const m = this.$id('cutFillModal');
+                if (m) m.classList.remove('hidden');
                 this.populateCutFillPolygonSelect();
             }
 
             startStakeoutNavigation() {
-                const targetId = document.getElementById('stakeoutTarget').value;
+                const tSelect = this.$id('stakeoutTarget');
+                if (!tSelect) return;
+                const targetId = tSelect.value;
                 const targetPt = this.currentProject.points.find(p => p.id === targetId);
                 if (!targetPt) return;
 
                 this.stakeoutTargetPoint = targetPt;
-                this.toolLayerGroup.clearLayers();
+                if (this.toolLayerGroup) this.toolLayerGroup.clearLayers();
                 L.circleMarker([targetPt.latitude, targetPt.longitude], { radius: 8, color: '#ef4444', fill: true, fillColor: '#dc2626', fillOpacity: 1 }).addTo(this.toolLayerGroup).bindPopup(`<b>Mục tiêu:</b> ${targetPt.name}`).openPopup();
 
                 const updateStakeoutHUD = () => {
@@ -2107,14 +2149,17 @@
                     if (this.stakeoutLine) this.toolLayerGroup.removeLayer(this.stakeoutLine);
                     this.stakeoutLine = L.polyline([[this.currentCoords.lat, this.currentCoords.lon], [targetPt.latitude, targetPt.longitude]], { color: '#ef4444', weight: 2, dashArray: '5, 5' }).addTo(this.toolLayerGroup);
 
-                    document.getElementById('hudContent').innerHTML = `
-                        <b>Đích:</b> ${targetPt.name}<br>
-                        <b>Khoảng cách:</b> <span class="text-emerald-400 font-bold">${dist.toFixed(3)} m</span><br>
-                        <b>Góc Azimuth:</b> ${az.toFixed(2)}°<br>
-                        <b>ΔX (Bắc/Nam):</b> ${dx >= 0 ? '+' : ''}${dx.toFixed(3)} m<br>
-                        <b>ΔY (Đông/Tây):</b> ${dy >= 0 ? '+' : ''}${dy.toFixed(3)} m<br>
-                        <b>ΔZ (Cao độ):</b> ${dz >= 0 ? '+' : ''}${dz.toFixed(3)} m
-                    `;
+                    const hudC = this.$id('hudContent');
+                    if (hudC) {
+                        hudC.innerHTML = `
+                            <b>Đích:</b> ${targetPt.name}<br>
+                            <b>Khoảng cách:</b> <span class="text-emerald-400 font-bold">${dist.toFixed(3)} m</span><br>
+                            <b>Góc Azimuth:</b> ${az.toFixed(2)}°<br>
+                            <b>ΔX (Bắc/Nam):</b> ${dx >= 0 ? '+' : ''}${dx.toFixed(3)} m<br>
+                            <b>ΔY (Đông/Tây):</b> ${dy >= 0 ? '+' : ''}${dy.toFixed(3)} m<br>
+                            <b>ΔZ (Cao độ):</b> ${dz >= 0 ? '+' : ''}${dz.toFixed(3)} m
+                        `;
+                    }
                 };
 
                 updateStakeoutHUD();
@@ -2131,9 +2176,9 @@
                     clearInterval(this.stakeoutInterval);
                     this.stakeoutInterval = null;
                 }
-                document.getElementById('toolHUD').classList.add('hidden');
-                document.getElementById('contourModal').classList.add('hidden');
-                document.getElementById('cutFillModal').classList.add('hidden');
+                const tHUD = this.$id('toolHUD'); if (tHUD) tHUD.classList.add('hidden');
+                const cModal = this.$id('contourModal'); if (cModal) cModal.classList.add('hidden');
+                const cfModal = this.$id('cutFillModal'); if (cfModal) cfModal.classList.add('hidden');
             }
         }
 
