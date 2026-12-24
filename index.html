@@ -3192,6 +3192,32 @@ function expandBottomPanel() {
         setTimeout(() => map.invalidateSize(), 150);
     }
 }
+// Tự động kích hoạt GPS và lấy cao độ ngay khi mở ứng dụng
+window.addEventListener('load', () => {
+    setTimeout(() => {
+        // 1. Tự động bật theo dõi GPS nếu ứng dụng chưa bật
+        if (typeof app !== 'undefined') {
+            if (typeof app.startGPS === 'function' && !app.watchId) {
+                app.startGPS();
+            } else if (typeof app.toggleGPS === 'function' && !app.isTracking) {
+                app.toggleGPS();
+            }
+        }
+
+        // 2. Chủ động gọi GPS của điện thoại để lấy tọa độ & cao độ tức thì
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    if (typeof app !== 'undefined' && typeof app.handlePositionUpdate === 'function') {
+                        app.handlePositionUpdate(pos);
+                    }
+                },
+                (err) => console.warn("Chờ tín hiệu GPS:", err.message),
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+    }, 800);
+});
     </script>
 </body>
 </html>
