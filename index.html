@@ -3218,6 +3218,136 @@ window.addEventListener('load', () => {
         }
     }, 800);
 });
+// Tự động tải dữ liệu địa hình vệ tinh và vẽ đường đồng mức ngay khi mở bản đồ
+(function () {
+    let autoContourLayer = null;
+    let lastCenterKey = "";
+    let contourTimer = null;
+
+    function getLeafletMap() {
+        if (typeof app !== 'undefined' && app.map) return app.map;
+        if (typeof map !== 'undefined' && map && typeof map.addLayer === 'function') return map;
+        return null;
+    }
+
+    async function drawAutoDEMContours() {
+        const m = getLeafletMap();
+        if (!m || typeof L === 'undefined') return;
+
+        const c = m.getCenter();
+        const key = `${c.lat.toFixed(3)}_${c.lng.toFixed(3)}`;
+        if (key === lastCenterKey) return;
+        lastCenterKey = key;
+
+        const rows = 8, cols = 8;
+        const span = 0.006;
+        const lats = [], lngs = [], grid = [];
+
+        for (let r = 0; r < rows; r++) {
+            const lat = c.lat - span + (2 * span * r) / (rows - 1);
+            for (let col = 0; col < cols; col++) {
+                const lng = c.lng - span + (2 * span * col) / (cols - 1);
+                lats.push(lat.toFixed(6));
+                lngs.push(lng.toFixed(6));
+            }
+        }
+
+        try {
+            const apiBase = 'https://open-meteo.com' + '/v1/elevation';
+            const url = `${apiBase}?latitude=${lats.join(',')}&longitude=${lngs.join(',')}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!data || !Array.isArray(data.elevation)) return;
+
+            let minZ = Infinity, maxZ = -Infinity;
+            let idx = 0;
+            for (let r = 0; r < rows; r++) {
+                const rowArr = [];
+                for (let col = 0; col < cols; col++) {
+                    const z = data.elevation[idx++];
+                    if (z < minZ) minZ = z;
+                    if (z > maxZ) maxZ = z;
+                    rowArr.push({
+                        lat: c.lat - span + (2 * span * r) / (rows - 1),
+                        lng: c.lng - span + (2 * span * col) / (cols - 1),
+                        z: z
+                    });
+                }
+                grid.push(rowArr);
+            }
+
+            const range = maxZ - minZ;
+            if (range <= 0.2) return;
+
+            let step = 2;
+            if (range <= 12) step = 1;
+            else if (range <= 30) step = 2;
+            else if (range <= 80) step = 5;
+            else step = 10;
+
+            if (autoContourLayer) m.removeLayer(autoContourLayer);
+            autoContourLayer = L.layerGroup().addTo(m);
+
+            const startLevel = Math.ceil(minZ / step) * step;
+            const interp = (p1, p2, level) => {
+                const t = (level - p1.z) / (p2.z - p1.z || 1e-6);
+                return [p1.lat + t * (p2.lat - p1.lat), p1.lng + t * (p2.lng - p1.lng)];
+            };
+
+            for (let level = startLevel; level <= maxZ; level += step) {
+                const isMajor = Math.round(level) % (step * 5) === 0;let labeled = false;
+
+                for (let r = 0; r < rows - 1; r++) {
+                    for (let col = 0; col < cols - 1; col++) {
+                        const bl = grid[r][col], br = grid[r][col + 1];
+                        const tr = grid[r + 1][col + 1], tl = grid[r + 1][col];
+                        const pts = [];
+
+                        if ((bl.z < level) !== (br.z < level)) pts.push(interp(bl, br, level));
+                        if ((br.z < level) !== (tr.z < level)) pts.push(interp(br, tr, level));
+                        if ((tr.z < level) !== (tl.z < level)) pts.push(interp(tr, tl, level));
+                        if ((tl.z < level) !== (bl.z < level)) pts.push(interp(tl, bl, level));
+
+                        if (pts.length >= 2) {
+                            L.polyline([pts[0], pts[1]], {
+                                color: isMajor ? '#f59e0b' : '#38bdf8',
+                                weight: isMajor ? 2 : 1.2,
+                                opacity: 0.85,
+                                interactive: false
+                            }).addTo(autoContourLayer);
+
+                            if (isMajor && !labeled && r === Math.floor(rows / 2)) {
+                                labeled = true;
+                                L.marker(pts[0], {
+                                    interactive: false,
+                                    icon: L.divIcon({
+                                        className: '',
+                                        html: `<span style="background:rgba(15,23,42,0.75);color:#fbbf24;font-size:10px;font-weight:bold;padding:1px 4px;border-radius:3px;border:1px solid rgba(245,158,11,0.5);">${level}m</span>`
+                                    })
+                                }).addTo(autoContourLayer);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            console.warn("Không tải được đường đồng mức tự động:", e);
+        }
+    }
+
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            drawAutoDEMContours();
+            const m = getLeafletMap();
+            if (m) {
+                m.on('moveend', () => {
+                    clearTimeout(contourTimer);
+                    contourTimer = setTimeout(drawAutoDEMContours, 900);
+                });
+            }
+        }, 1200);
+    });
+})();
     </script>
 </body>
 </html>
